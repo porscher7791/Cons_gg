@@ -228,8 +228,9 @@
           (it.road ? '<br>' + it.road : '');
         html += '<tr><td>' + addr + '</td><td>' + it.jimok + '</td><td>' + it.useRegion + '</td>' +
           '<td>' + it.area + '</td><td>' + it.jiga + '</td>' +
-          '<td><a href="' + it.info + '" target="_blank" rel="noopener">건축물 용도 등 보기</a></td>' +
-          '<td><a href="' + it.map + '" target="_blank" rel="noopener">지도 보기</a></td></tr>';
+          '<td><button type="button" onclick="toggleGrisDetail(this, \'' + it.pnu + '\')">건축물정보 보기</button></td>' +
+          '<td><a href="' + it.map + '" target="_blank" rel="noopener">지도 보기</a></td></tr>' +
+          '<tr class="gris-detail" style="display:none;"><td colspan="7"></td></tr>';
       }
       html += '</table></div>';
       out.innerHTML = html;
@@ -238,6 +239,37 @@
     }
   }
 
+
+  async function toggleGrisDetail(btn, pnu) {
+    const row = btn.closest('tr').nextElementSibling;
+    const cell = row.querySelector('td');
+    if (row.style.display !== 'none') { row.style.display = 'none'; btn.textContent = '건축물정보 보기'; return; }
+    row.style.display = '';
+    btn.textContent = '닫기';
+    if (cell.dataset.loaded) return;
+    cell.textContent = '불러오는 중입니다...';
+    try {
+      const res = await fetch('https://cons-gg.porscher7791.workers.dev/gris/detail?pnu=' + pnu);
+      const data = await res.json();
+      let html = '';
+      if (data.useLand && data.useLand.length) {
+        html += '<p style="margin:4px 0;"><b>토지이용계획:</b> ' + data.useLand.join(', ') + '</p>';
+      }
+      if (!data.buildings || data.buildings.length === 0) {
+        html += '<p style="margin:4px 0;">건축물 정보가 없습니다.</p>';
+      } else {
+        html += '<div style="overflow-x:auto;"><table class="results"><tr><th>대장구분</th><th>주용도</th><th>대지면적</th><th>건축면적</th><th>연면적(㎡)</th><th>용적률</th><th>구조</th><th>층수(지상/지하)</th><th>허가일자</th></tr>';
+        for (const b of data.buildings) {
+          html += '<tr><td>' + b.kind + '</td><td>' + b.use + '</td><td>' + b.platArea + '</td><td>' + b.archArea + '</td><td>' + b.totArea + '</td><td>' + b.vlRat + '</td><td>' + b.structure + '</td><td>' + b.floors + '</td><td>' + b.permitDay + '</td></tr>';
+        }
+        html += '</table></div>';
+      }
+      cell.innerHTML = html;
+      cell.dataset.loaded = '1';
+    } catch (e) {
+      cell.textContent = '불러오기에 실패했습니다. 잠시 후 다시 시도하세요.';
+    }
+  }
 </script>
 </body>
 </html>
