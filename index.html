@@ -281,7 +281,7 @@
     row.style.display = '';
     btn.textContent = '닫기';
     if (cell.dataset.loaded) return;
-    cell.textContent = '불러오는 중입니다...';
+    cell.innerHTML = '<span class="spinner"></span>불러오는 중입니다...';
     try {
       const res = await fetch('https://cons-gg.porscher7791.workers.dev/gris/detail?pnu=' + pnu);
       const data = await res.json();
