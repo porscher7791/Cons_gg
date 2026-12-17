@@ -87,6 +87,7 @@
       <option value="ekacem">건설엔지니어링</option>
       <option value="khba">주택건설사업자</option>
       <option value="kica">정보통신공사업</option>
+      <option value="keca">전기공사업</option>
     </select>
     <label>업체명</label>
     <input type="text" id="bizName" placeholder="예: 현대">
@@ -319,6 +320,7 @@
         ekacem: ['종류', '상호', '등록일', '등록번호', '대표자', '협회회원 구분/관리번호', '기타'],
         khba: ['시도', '상호명', '대표자명', '주소', '전화번호', '비고'],
         kica: ['등록번호', '상호', '대표자', '소재지', '전화번호', '시공능력평가액(천원)', '비고'],
+        keca: ['등록번호', '상호', '대표자', '소재지'],
       };
       let html = (data.total ? '<p style="margin:0 0 6px;">총 ' + data.total + '개사</p>' : '') +
         '<div style="overflow-x:auto;"><table class="results"><tr>' +
