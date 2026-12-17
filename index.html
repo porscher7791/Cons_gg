@@ -315,7 +315,7 @@
     out.textContent = '조회 중입니다...';
     try {
       const res = await fetch('https://cons-gg.porscher7791.workers.dev/' + type +
-        '?name=' + encodeURIComponent(name) + '&page=' + bizPage);
+        '?name=' + encodeURIComponent(name) + '&page=' + bizPage + '&_=' + Date.now());
       const data = await res.json();
       if (!data.rows || data.rows.length === 0) {
         out.textContent = '검색된 결과가 없습니다.';
