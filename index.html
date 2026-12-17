@@ -60,22 +60,6 @@
     <div class="result">1평 = 3.305785㎡</div>
   </section>
 
-  <section class="card">
-    <h2>글자 수 세기</h2>
-    <textarea id="text" placeholder="문서를 붙여넣으세요." oninput="countText()"></textarea>
-    <div class="result" id="countResult">공백 포함 0자 · 공백 제외 0자</div>
-  </section>
-
-  <section class="card">
-    <h2>비율 계산</h2>
-    <label>전체</label>
-    <input type="number" id="whole" placeholder="예: 200">
-    <label>부분</label>
-    <input type="number" id="part" placeholder="예: 50">
-    <button onclick="calcRatio()">계산하기</button>
-    <div class="result" id="ratioResult">값을 입력하세요.</div>
-  </section>
-
   <section class="card links">
     <h2>법령·업무 링크</h2>
     <a href="https://www.law.go.kr/법령/건설산업기본법" target="_blank" rel="noopener">건설산업기본법 (국가법령정보센터)</a>
@@ -118,19 +102,6 @@
   function fromSqm() {
     const v = parseFloat(document.getElementById('sqm').value);
     document.getElementById('pyeong').value = isNaN(v) ? '' : (v / 3.305785).toFixed(2);
-  }
-  function countText() {
-    const t = document.getElementById('text').value;
-    document.getElementById('countResult').textContent =
-      '공백 포함 ' + t.length + '자 · 공백 제외 ' + t.replace(/\s/g, '').length + '자 · ' +
-      (t.trim() ? t.trim().split(/\s+/).length : 0) + '단어';
-  }
-  function calcRatio() {
-    const w = parseFloat(document.getElementById('whole').value);
-    const p = parseFloat(document.getElementById('part').value);
-    const out = document.getElementById('ratioResult');
-    if (isNaN(w) || isNaN(p) || w === 0) { out.textContent = '값을 입력하세요.'; return; }
-    out.innerHTML = '<b>' + (p / w * 100).toFixed(2) + '%</b>';
   }
 </script>
 </body>
