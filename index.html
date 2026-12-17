@@ -39,8 +39,8 @@
 <body>
 <header>
   <div class="wrap">
-    <p class="kicker">건설업 조사팀</p>
-    <h1>건설업 실태조사 업무 도구</h1>
+    <p class="kicker">GYEONGGI-DO · 건설업 조사</p>
+    <h1>Cons_gg 업무 도구</h1>
     <p>건설업 감독·규제 업무에 자주 쓰는 조회·계산·링크를 모았습니다.</p>
   </div>
 </header>
@@ -66,6 +66,15 @@
     <button onclick="searchCompany()">조회하기</button>
     <div class="result" id="coResult">업체명을 입력하고 조회하세요. 결과는 키스콘(건설산업지식정보시스템) 자료입니다.</div>
   </section>
+
+  <section class="card" style="grid-column:1/-1;">
+    <h2>건축물·토지 조회 (경기부동산포털)</h2>
+    <label>주소 (건물명·도로명·지번)</label>
+    <input type="text" id="grisAddr" placeholder="예: 의정부시 청사로 1">
+    <button onclick="searchGris()">조회하기</button>
+    <div class="result" id="grisResult">주소를 입력하면 해당 필지의 종합정보(건축물 용도 등)와 지도 링크가 표시됩니다.</div>
+  </section>
+
   <section class="card">
     <h2>기간 계산</h2>
     <label>시작일</label>
@@ -195,6 +204,31 @@
       html += '</div>';
       html += '<p style="margin:8px 0 0;font-size:13px;color:var(--muted);text-align:center;">' +
         '상세정보는 <a href="https://www.kiscon.net/" target="_blank" rel="noopener">키스콘</a>에서 확인하세요.</p>';
+      out.innerHTML = html;
+    } catch (e) {
+      out.textContent = '조회에 실패했습니다. 잠시 후 다시 시도하세요.';
+    }
+  }
+
+  async function searchGris() {
+    const addr = document.getElementById('grisAddr').value.trim();
+    const out = document.getElementById('grisResult');
+    if (!addr) { out.textContent = '주소를 입력하세요.'; return; }
+    out.textContent = '조회 중입니다...';
+    try {
+      const res = await fetch('https://cons-gg.porscher7791.workers.dev/gris?addr=' + encodeURIComponent(addr));
+      const data = await res.json();
+      if (!data.items || data.items.length === 0) {
+        out.textContent = '검색된 결과가 없습니다. 주소를 확인하세요.';
+        return;
+      }
+      let html = '<div style="overflow-x:auto;"><table class="results"><tr><th>주소</th><th>종합정보</th><th>지도</th></tr>';
+      for (const it of data.items) {
+        html += '<tr><td>' + it.title + '</td>' +
+          '<td><a href="' + it.info + '" target="_blank" rel="noopener">건축물 용도 등 보기</a></td>' +
+          '<td><a href="' + it.map + '" target="_blank" rel="noopener">지도 보기</a></td></tr>';
+      }
+      html += '</table></div>';
       out.innerHTML = html;
     } catch (e) {
       out.textContent = '조회에 실패했습니다. 잠시 후 다시 시도하세요.';
