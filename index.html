@@ -35,6 +35,7 @@
   table.results td { padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
   table.results tr:nth-child(even) td { background:#f5f9fd; }
   footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; border-top:1px solid var(--line); background:#fff; }
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #ccc;border-top-color:#004ea2;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -214,7 +215,7 @@
     const area = document.getElementById('coArea').value;
     const out = document.getElementById('coResult');
     if (!name && !ceo) { out.textContent = '업체명 또는 대표자를 입력하세요.'; return; }
-    out.textContent = '조회 중입니다...';
+    out.innerHTML = '<span class="spinner"></span>조회 중입니다...';
     try {
       const q = new URLSearchParams({ name, ceo, area, page: coPage });
       const res = await fetch('https://cons-gg.porscher7791.workers.dev/?' + q);
@@ -247,7 +248,7 @@
     const addr = document.getElementById('grisAddr').value.trim();
     const out = document.getElementById('grisResult');
     if (!addr) { out.textContent = '주소를 입력하세요.'; return; }
-    out.textContent = '조회 중입니다...';
+    out.innerHTML = '<span class="spinner"></span>조회 중입니다...';
     try {
       const res = await fetch('https://cons-gg.porscher7791.workers.dev/gris?addr=' + encodeURIComponent(addr));
       const data = await res.json();
@@ -312,7 +313,7 @@
     const pager = document.getElementById('bizPager');
     if (!name) { out.textContent = '업체명을 입력하세요.'; return; }
     bizPage = Math.max(1, page);
-    out.textContent = '조회 중입니다...';
+    out.innerHTML = '<span class="spinner"></span>조회 중입니다...';
     try {
       let data = null, lastErr = null;
       for (let i = 0; i < 3 && !data; i++) {
