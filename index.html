@@ -56,6 +56,15 @@
     <input type="date" id="baseDate">
     <label>일수 (빼려면 음수)</label>
     <input type="number" id="days" value="30">
+    <label>초일 산입 여부</label>
+    <div style="display:flex;gap:16px;font-size:15px;padding:4px 0;">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:15px;">
+        <input type="radio" name="firstDayAdd" value="exclude" checked style="width:auto;"> 초일 불산입
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:15px;">
+        <input type="radio" name="firstDayAdd" value="include" style="width:auto;"> 초일 산입
+      </label>
+    </div>
     <button onclick="addDays()">계산하기</button>
     <div class="result" id="addResult">기준일과 일수를 입력하세요.</div>
   </section>
@@ -104,8 +113,11 @@
     const n = parseInt(document.getElementById('days').value, 10);
     const out = document.getElementById('addResult');
     if (!b || isNaN(n)) { out.textContent = '기준일과 일수를 입력하세요.'; return; }
-    const d = new Date(b + 'T00:00:00'); d.setDate(d.getDate() + n);
-    out.innerHTML = (n >= 0 ? n + '일 후: ' : Math.abs(n) + '일 전: ') + '<b>' + fmt(d) + '</b>';
+    const includeFirst = document.querySelector('input[name="firstDayAdd"]:checked').value === 'include';
+    const offset = includeFirst && n !== 0 ? n - Math.sign(n) : n;
+    const d = new Date(b + 'T00:00:00'); d.setDate(d.getDate() + offset);
+    out.innerHTML = (includeFirst ? '초일 산입' : '초일 불산입') + ' 기준 ' +
+      (n >= 0 ? n + '일 후: ' : Math.abs(n) + '일 전: ') + '<b>' + fmt(d) + '</b>';
   }
   function fromPyeong() {
     const v = parseFloat(document.getElementById('pyeong').value);
