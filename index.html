@@ -79,6 +79,24 @@
     <div class="result" id="grisResult">주소를 입력하면 해당 필지의 종합정보(건축물 용도 등)와 지도 링크가 표시됩니다.</div>
   </section>
 
+  <section class="card" style="grid-column:1/-1;">
+    <h2>업종별 업체 조회</h2>
+    <label>업종</label>
+    <select id="bizType">
+      <option value="etis">엔지니어링</option>
+    </select>
+    <label>업체명</label>
+    <input type="text" id="bizName" placeholder="예: 현대">
+    <button onclick="searchBiz(1)">조회하기</button>
+    <div class="result" id="bizResult">업종을 고르고 업체명을 입력하세요.</div>
+    <div id="bizPager" style="display:none; gap:8px; margin-top:10px;">
+      <button type="button" id="bizPrev" onclick="searchBiz(bizPage-1)">이전</button>
+      <span id="bizPageLabel" style="align-self:center; white-space:nowrap;"></span>
+      <button type="button" id="bizNext" onclick="searchBiz(bizPage+1)">다음</button>
+    </div>
+  </section>
+
+
   <section class="card">
     <h2>기간 계산</h2>
     <label>시작일</label>
@@ -272,6 +290,42 @@
       cell.dataset.loaded = '1';
     } catch (e) {
       cell.textContent = '불러오기에 실패했습니다. 잠시 후 다시 시도하세요.';
+    }
+  }
+
+  let bizPage = 1;
+  async function searchBiz(page) {
+    const type = document.getElementById('bizType').value;
+    const name = document.getElementById('bizName').value.trim();
+    const out = document.getElementById('bizResult');
+    const pager = document.getElementById('bizPager');
+    if (!name) { out.textContent = '업체명을 입력하세요.'; return; }
+    bizPage = Math.max(1, page);
+    out.textContent = '조회 중입니다...';
+    try {
+      const res = await fetch('https://cons-gg.porscher7791.workers.dev/' + type +
+        '?name=' + encodeURIComponent(name) + '&page=' + bizPage);
+      const data = await res.json();
+      if (!data.rows || data.rows.length === 0) {
+        out.textContent = '검색된 결과가 없습니다.';
+        pager.style.display = 'none';
+        return;
+      }
+      const heads = { etis: ['[엔업] 신고번호/신고일자/휴업일자', '[컨업] 신고번호/신고일자/휴업일자', '사업자명', '대표자', '전화번호', '팩스번호'] };
+      let html = (data.total ? '<p style="margin:0 0 6px;">총 ' + data.total + '개사</p>' : '') +
+        '<div style="overflow-x:auto;"><table class="results"><tr>' +
+        heads[type].map(h => '<th>' + h + '</th>').join('') + '</tr>';
+      for (const row of data.rows) {
+        html += '<tr>' + row.map(c => '<td>' + c + '</td>').join('') + '</tr>';
+      }
+      html += '</table></div>';
+      out.innerHTML = html;
+      pager.style.display = 'flex';
+      document.getElementById('bizPageLabel').textContent = bizPage + '페이지';
+      document.getElementById('bizPrev').disabled = bizPage <= 1;
+      document.getElementById('bizNext').disabled = data.rows.length < 10;
+    } catch (e) {
+      out.textContent = '조회에 실패했습니다. 잠시 후 다시 시도하세요.';
     }
   }
 </script>
