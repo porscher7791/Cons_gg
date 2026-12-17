@@ -80,7 +80,7 @@
 
   <section class="card">
     <h2>건설업체 등록 조회 (키스콘)</h2>
-    <form action="https://www.kiscon.net/gongsi/gongsi_list.asp" method="post" target="_blank">
+    <form action="https://www.kiscon.net/gongsi/gongsi_list.asp" method="post" target="kisconFrame">
       <input type="hidden" name="hidFlag" value="1">
       <input type="hidden" name="txtNum" value="">
       <input type="hidden" name="EP_STATUS" value="0">
@@ -106,7 +106,8 @@
       </select>
       <button type="submit">키스콘에서 조회하기</button>
     </form>
-    <div class="result">업체명을 입력하고 조회하면 키스콘 결과 화면이 새 창으로 열립니다.</div>
+    <div class="result">업체명을 입력하고 조회하면 아래에 키스콘 결과가 표시됩니다.</div>
+    <iframe name="kisconFrame" title="키스콘 조회 결과" style="width:100%;height:640px;border:1px solid var(--line);border-radius:8px;margin-top:10px;background:#fff;"></iframe>
   </section>
 
   <section class="card links">
