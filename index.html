@@ -92,6 +92,7 @@
       <option value="mesr">측량업</option>
       <option value="ftims">산림기술용역업</option>
       <option value="rnd">기업부설연구소/전담부서</option>
+      <option value="kidp">산업디자인</option>
     </select>
     <label>업체명</label>
     <input type="text" id="bizName" placeholder="예: 현대">
@@ -329,6 +330,7 @@
         mesr: ['업종', '업체명', '주소', '대표자 (전화번호)'],
         ftims: ['연번', '업체명', '대표자', '등록번호', '사업종류', '지역', '주소지', '전화번호', '업등록일'],
         rnd: ['번호', '기업명', '연구소/전담부서명', '규모', '연구분야', '구분', '홍보제품'],
+        kidp: ['No.', '분야', '기업명', '사업자 등록 번호', '지역', '전문인력수', '조회수'],
       };
       let html = (data.total ? '<p style="margin:0 0 6px;">총 ' + data.total + '개사</p>' : '') +
         '<div style="overflow-x:auto;"><table class="results"><tr>' +
