@@ -5,30 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cons_gg 업무 도구</title>
 <style>
-  :root { --bg:#f4f6f9; --card:#fff; --ink:#1c2733; --muted:#64748b; --accent:#2563eb; --line:#e2e8f0; }
+  :root {
+    --gg-blue:#004ea2; --gg-blue-dark:#003a7a; --gg-orange:#f26522;
+    --bg:#f2f5f9; --card:#fff; --ink:#1a2733; --muted:#5b6b7a; --line:#d7e0ea;
+  }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:#1e3a5f; color:#fff; padding:28px 20px; }
-  header h1 { margin:0 0 6px; font-size:26px; }
-  header p { margin:0; color:#c7d7ea; font-size:14px; }
+  header { background:linear-gradient(135deg, var(--gg-blue-dark), var(--gg-blue)); color:#fff; padding:30px 20px 26px; border-bottom:4px solid var(--gg-orange); }
+  header .wrap { max-width:960px; margin:0 auto; }
+  header .kicker { font-size:13px; letter-spacing:2px; color:#bcd6f2; margin:0 0 6px; }
+  header h1 { margin:0 0 6px; font-size:27px; font-weight:700; }
+  header p { margin:0; color:#d6e6f7; font-size:14px; }
   main { max-width:960px; margin:24px auto; padding:0 16px 40px; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
-  .card h2 { margin:0 0 12px; font-size:17px; }
-  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
-  input, textarea, select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font-size:15px; font-family:inherit; }
+  .card { background:var(--card); border:1px solid var(--line); border-top:3px solid var(--gg-blue); border-radius:10px; padding:18px; box-shadow:0 1px 4px rgba(0,58,122,.06); }
+  .card h2 { margin:0 0 12px; font-size:17px; color:var(--gg-blue-dark); padding-left:10px; border-left:4px solid var(--gg-orange); line-height:1.3; }
+  label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin:10px 0 4px; }
+  input, textarea, select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:6px; font-size:15px; font-family:inherit; background:#fff; }
+  input:focus, textarea:focus, select:focus { outline:2px solid rgba(0,78,162,.35); border-color:var(--gg-blue); }
   textarea { min-height:90px; resize:vertical; }
-  button { margin-top:12px; width:100%; padding:10px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:15px; cursor:pointer; }
-  button:hover { background:#1d4ed8; }
-  .result { margin-top:12px; padding:12px; background:#eef4ff; border-radius:8px; font-size:15px; line-height:1.6; min-height:20px; }
-  .links a { display:block; padding:9px 0; color:var(--accent); text-decoration:none; border-bottom:1px solid var(--line); font-size:15px; }
+  button { margin-top:12px; width:100%; padding:11px; border:0; border-radius:6px; background:var(--gg-blue); color:#fff; font-size:15px; font-weight:700; cursor:pointer; }
+  button:hover { background:var(--gg-blue-dark); }
+  .result { margin-top:12px; padding:12px; background:#eaf2fb; border:1px solid #cfe1f5; border-radius:6px; font-size:15px; line-height:1.6; min-height:20px; }
+  .links a { display:block; padding:9px 2px; color:var(--gg-blue); text-decoration:none; border-bottom:1px solid var(--line); font-size:15px; }
+  .links a:hover { color:var(--gg-orange); }
   .links a:last-child { border-bottom:0; }
-  footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; }
+  table.results { width:100%; border-collapse:collapse; font-size:14px; margin-top:10px; }
+  table.results th { background:var(--gg-blue); color:#fff; padding:8px; text-align:left; font-weight:600; }
+  table.results td { padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.results tr:nth-child(even) td { background:#f5f9fd; }
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; border-top:1px solid var(--line); background:#fff; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Cons_gg 업무 도구</h1>
-  <p>건설업 감독·규제 업무에 자주 쓰는 계산과 링크를 모았습니다.</p>
+  <div class="wrap">
+    <p class="kicker">GYEONGGI-DO · 건설업 조사</p>
+    <h1>Cons_gg 업무 도구</h1>
+    <p>건설업 감독·규제 업무에 자주 쓰는 조회·계산·링크를 모았습니다.</p>
+  </div>
 </header>
 <main>
   <section class="card" style="grid-column:1/-1;">
