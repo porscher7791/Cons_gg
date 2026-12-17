@@ -3,63 +3,121 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>건설업 실태조사 업무도구</title>
+<title>건설업 실태조사 업무도구 | 경기도 건설업조사팀</title>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
-  :root {
-    --gg-blue:#004ea2; --gg-blue-dark:#003a7a; --gg-orange:#f26522;
-    --bg:#f2f5f9; --card:#fff; --ink:#1a2733; --muted:#5b6b7a; --line:#d7e0ea;
-  }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:linear-gradient(135deg, var(--gg-blue-dark), var(--gg-blue)); color:#fff; padding:30px 20px 26px; border-bottom:4px solid var(--gg-orange); }
-  header .wrap { max-width:960px; margin:0 auto; display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; }
-  header .logo { background:#fff; border-radius:10px; padding:10px 16px; cursor:pointer; line-height:0; }
-  header .logo svg { height:64px; width:auto; display:block; }
-  header .contact { color:#d6e6f7; font-size:14px; white-space:nowrap; }
-  header .kicker { font-size:13px; letter-spacing:2px; color:#bcd6f2; margin:0 0 6px; }
-  header h1 { margin:0 0 6px; font-size:27px; font-weight:700; }
-  header p { margin:0; color:#d6e6f7; font-size:14px; }
-  main { max-width:960px; margin:24px auto; padding:0 16px 40px; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-top:3px solid var(--gg-blue); border-radius:10px; padding:18px; box-shadow:0 1px 4px rgba(0,58,122,.06); }
-  .card h2 { margin:0 0 12px; font-size:17px; color:var(--gg-blue-dark); padding-left:10px; border-left:4px solid var(--gg-orange); line-height:1.3; }
-  label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin:10px 0 4px; }
-  input, textarea, select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:6px; font-size:15px; font-family:inherit; background:#fff; }
-  input:focus, textarea:focus, select:focus { outline:2px solid rgba(0,78,162,.35); border-color:var(--gg-blue); }
-  textarea { min-height:90px; resize:vertical; }
-  button { margin-top:12px; width:100%; padding:11px; border:0; border-radius:6px; background:var(--gg-blue); color:#fff; font-size:15px; font-weight:700; cursor:pointer; }
-  button:hover { background:var(--gg-blue-dark); }
-  .result { margin-top:12px; padding:12px; background:#eaf2fb; border:1px solid #cfe1f5; border-radius:6px; font-size:15px; line-height:1.6; min-height:20px; }
-  .links a { display:block; padding:9px 2px; color:var(--gg-blue); text-decoration:none; border-bottom:1px solid var(--line); font-size:15px; }
-  .links a:hover { color:var(--gg-orange); }
-  .links a:last-child { border-bottom:0; }
-  table.results { width:100%; border-collapse:collapse; font-size:14px; margin-top:10px; }
-  table.results th { background:var(--gg-blue); color:#fff; padding:8px; text-align:left; font-weight:600; }
-  table.results td { padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  table.results tr:nth-child(even) td { background:#f5f9fd; }
-  footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; border-top:1px solid var(--line); background:#fff; }
-.spinner{display:inline-block;width:14px;height:14px;border:2px solid #ccc;border-top-color:#004ea2;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes spin{to{transform:rotate(360deg)}}
+:root{--gg-blue:#004ea2;--gg-blue-dark:#003a7a;--gg-blue-light:#e8f0fa;--gg-blue-border:#bfd4ee;--gg-orange:#f26522;--gg-orange-dark:#d95414;--gg-orange-light:#fff1eb;--gg-green:#009c5a;--bg-page:#f4f6f9;--bg-card:#fff;--text-main:#1f2937;--text-sub:#4b5563;--text-muted:#6b7280;--border-color:#d1d5db;--border-light:#e5e7eb;--radius-sm:6px;--radius-md:10px;--radius-lg:12px;--shadow-sm:0 2px 6px rgba(0,58,122,.06);--shadow-md:0 4px 14px rgba(0,58,122,.12)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic","맑은 고딕",sans-serif;background:var(--bg-page);color:var(--text-main);line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.container{max-width:1280px;margin:0 auto;padding:0 18px}
+.top-bar{height:4px;background:linear-gradient(90deg,var(--gg-blue) 0 80%,var(--gg-orange) 80% 100%)}
+.site-header{background:linear-gradient(135deg,var(--gg-blue-dark),var(--gg-blue));color:#fff;padding:20px 0 22px;box-shadow:var(--shadow-md)}
+.header-inner{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.header-left{display:flex;align-items:center;gap:14px}
+.gg-mark{display:flex;flex-direction:column;align-items:center;justify-content:center;width:62px;height:62px;background:#fff;border-radius:12px;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.14);padding:4px}
+.gg-symbol{font-size:1.15rem;font-weight:900;letter-spacing:-.04em;line-height:1.1;display:flex}
+.c-blue{color:var(--gg-blue)}.c-green{color:var(--gg-green)}.c-orange{color:var(--gg-orange)}
+.gg-text{font-size:.68rem;font-weight:800;color:var(--gg-blue-dark);margin-top:2px}
+.dept-badge{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;color:#dbeafe;margin-bottom:3px}
+.dept-badge::before{content:"";width:6px;height:6px;background:var(--gg-orange);border-radius:50%}
+.header-title-link{display:inline-flex;color:#fff;cursor:pointer}
+.header-title-link:hover{opacity:.9;text-decoration:underline;text-underline-offset:4px}
+.header-title-link h1{font-size:1.65rem;font-weight:700;letter-spacing:-.025em;line-height:1.25}
+.header-desc{margin-top:4px;font-size:.9rem;color:#e0eaff}
+.header-contact{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:9px 16px;border-radius:999px;font-size:.86rem;white-space:nowrap}
+.header-contact .dot{width:6px;height:6px;border-radius:50%;background:var(--gg-orange)}
+.main-content{padding:24px 0 48px}.section-block{margin-bottom:30px}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--gg-blue-dark);gap:8px;flex-wrap:wrap}
+.section-title{display:flex;align-items:center;gap:8px;font-size:1.12rem;font-weight:700;color:var(--gg-blue-dark)}
+.accent-bar{width:4px;height:17px;background:var(--gg-orange);border-radius:2px}
+.section-note{font-size:.8rem;color:var(--text-muted)}
+.card{background:var(--bg-card);border:1px solid var(--border-light);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);overflow:hidden;display:flex;flex-direction:column}
+.card-search{border-top:4px solid var(--gg-blue);margin-bottom:18px}.card-tool{border-top:3px solid var(--gg-blue-dark)}
+.card-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#fbfcfe;border-bottom:1px solid var(--border-light);gap:10px;flex-wrap:wrap}
+.card-title-group{display:flex;align-items:center;gap:8px}
+.card-badge{padding:3px 8px;border-radius:4px;font-size:.72rem;font-weight:700;background:var(--gg-blue-light);color:var(--gg-blue-dark)}
+.card-badge.orange{background:var(--gg-orange-light);color:var(--gg-orange-dark)}
+.card-header h2{font-size:1.02rem;font-weight:700}.card-source{font-size:.78rem;color:var(--text-muted)}
+.card-body{padding:16px 18px 18px;flex:1}
+.search-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;background:#f8fafd;border:1px solid var(--gg-blue-border);border-radius:var(--radius-md);padding:14px;margin-bottom:16px}
+.form-field{display:flex;flex-direction:column;gap:5px;flex:1 1 180px}.field-sm{flex:0 1 155px}.field-lg{flex:2 1 280px}
+.form-label{font-size:.82rem;font-weight:600;color:var(--text-sub)}
+.form-input,.form-select{width:100%;height:44px;padding:0 12px;font-family:inherit;font-size:.95rem;color:var(--text-main);background:#fff;border:1px solid var(--border-color);border-radius:var(--radius-sm)}
+.form-input:focus,.form-select:focus{outline:none;border-color:var(--gg-blue);box-shadow:0 0 0 3px rgba(0,78,162,.15)}
+.form-actions{display:flex;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;font-family:inherit;font-size:.92rem;font-weight:600;border-radius:var(--radius-sm);border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn-primary{background:var(--gg-blue);color:#fff}.btn-primary:hover{background:var(--gg-blue-dark)}
+.btn-accent{background:var(--gg-orange);color:#fff}.btn-accent:hover{background:var(--gg-orange-dark)}
+.btn-outline{background:#fff;color:var(--text-sub);border-color:var(--border-color)}.btn-outline:hover{background:#f3f4f6}
+.btn-sm{height:34px;padding:0 12px;font-size:.85rem}.btn-block{width:100%}
+.result{font-size:.95rem;line-height:1.6}.result:empty{display:none}
+.state-box{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 14px;border-radius:var(--radius-sm);font-size:.9rem;font-weight:600;text-align:center;border:1px dashed var(--border-color);background:#f9fafb;color:var(--text-sub)}
+.state-box.loading{background:var(--gg-blue-light);border:1px solid var(--gg-blue-border);color:var(--gg-blue-dark)}
+.state-box.error{background:var(--gg-orange-light);border:1px solid #f9c4ac;color:#b8420c}
+.state-box.empty{background:#f3f4f6;border:1px dashed #cbd5e1;color:#4b5563}
+.spinner{display:inline-block;width:20px;height:20px;border:3px solid rgba(0,78,162,.2);border-top-color:var(--gg-blue);border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.table-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:.82rem;color:var(--text-sub)}
+.table-meta strong{color:var(--gg-blue-dark)}
+.table-wrap{width:100%;max-height:420px;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border-color);border-radius:var(--radius-sm);background:#fff}
+.data-table{width:100%;min-width:720px;border-collapse:separate;border-spacing:0;font-size:.875rem}
+.data-table thead th{position:sticky;top:0;z-index:2;background:var(--gg-blue-light);color:var(--gg-blue-dark);font-weight:700;text-align:left;padding:11px 14px;border-bottom:2px solid var(--gg-blue);white-space:nowrap}
+.data-table tbody td{padding:10px 14px;border-bottom:1px solid var(--border-light);vertical-align:middle}
+.data-table tbody tr:nth-child(even) td{background:#f9fbfd}
+.data-table tbody tr:hover td{background:#eef4fc}
+.text-right{text-align:right}.text-center{text-align:center}
+.status-chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:600;white-space:nowrap}
+.status-normal{background:#e6f4ea;color:#137333}.status-warn{background:var(--gg-orange-light);color:var(--gg-orange-dark)}
+.map-link{color:var(--gg-blue);font-weight:600;white-space:nowrap}
+.pagination{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px}
+.page-btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 14px;font-family:inherit;font-size:.86rem;font-weight:600;color:var(--gg-blue-dark);background:#fff;border:1px solid var(--border-color);border-radius:var(--radius-sm);cursor:pointer}
+.page-btn:hover:not(:disabled){background:var(--gg-blue-light);border-color:var(--gg-blue)}
+.page-btn:disabled{color:#9ca3af;background:#f3f4f6;cursor:not-allowed}
+.page-info{font-size:.88rem;font-weight:600;color:var(--text-sub);padding:0 6px}.page-info strong{color:var(--gg-blue);font-weight:800}
+.gris-detail td{background:#fbfdff}
+.tools-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.tool-form{display:flex;flex-direction:column;gap:12px}.tool-row{display:flex;gap:10px}.tool-row .form-field{flex:1}
+.radio-group{display:flex;gap:14px;flex-wrap:wrap;padding:10px 12px;background:#f8fafd;border:1px solid var(--border-light);border-radius:var(--radius-sm)}
+.radio-item{display:inline-flex;align-items:center;gap:6px;font-size:.86rem;color:var(--text-sub)}
+.radio-item input{accent-color:var(--gg-blue);width:17px;height:17px}
+.result-box{margin-top:14px;padding:12px 15px;background:var(--gg-blue-light);border-left:4px solid var(--gg-blue);border-radius:0 var(--radius-sm) var(--radius-sm) 0;font-size:.95rem}
+.result-box.accent{background:var(--gg-orange-light);border-left-color:var(--gg-orange)}
+.links-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.link-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:#fbfcfe;border:1px solid var(--border-light);border-radius:var(--radius-md)}
+.link-item:hover{border-color:var(--gg-blue);background:var(--gg-blue-light)}
+.link-title{display:block;font-size:.9rem;font-weight:600}.link-desc{display:block;font-size:.76rem;color:var(--text-muted)}
+.link-ext{font-weight:700;color:var(--gg-blue)}
+.site-footer{background:#e9edf2;border-top:1px solid var(--border-color);padding:16px 0;font-size:.82rem;color:var(--text-sub)}
+.footer-inner{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media(max-width:1024px){.tools-grid,.links-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){.gg-mark{width:52px;height:52px}.header-title-link h1{font-size:1.38rem}.search-form{flex-direction:column;align-items:stretch}.form-field,.field-sm,.field-lg{flex:1 1 auto}.form-actions{width:100%}.form-actions .btn{flex:1}.tools-grid,.links-grid{grid-template-columns:1fr}.tool-row{flex-direction:column}}
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <div>
-      <p class="kicker">경기도 건설업조사팀</p>
-      <h1 style="cursor:pointer;" onclick="location.reload();" title="새로고침">건설업 실태조사 업무도구</h1>
-      <p>건설업 조사 · 검사 업무에 자주 쓰는 조회 · 계산 · 링크를 모았습니다.</p>
+<div class="top-bar"></div>
+<header class="site-header"><div class="container header-inner">
+  <div class="header-left">
+    <div class="gg-mark" aria-label="경기도 마크"><div class="gg-symbol"><span class="c-blue">ㄱ</span><span class="c-green">ㄱ</span><span class="c-orange">ㄷ</span></div><div class="gg-text">경기도</div></div>
+    <div class="header-brand">
+      <div class="dept-badge">경기도 건설업조사팀</div>
+      <a href="./" class="header-title-link" title="클릭하면 새로고침됩니다" onclick="location.reload(); return false;"><h1>건설업 실태조사 업무도구</h1></a>
+      <p class="header-desc">건설업 조사 · 검사 업무에 자주 쓰는 조회 · 계산 · 링크를 모았습니다.</p>
     </div>
-    <p class="contact">문의: 유성훈(031-8030-4137)</p>
   </div>
-</header>
-<main>
-  <section class="card" style="grid-column:1/-1;">
-    <h2>건설업체 등록 조회 (키스콘)</h2>
-    <label>업체명</label>
-    <input type="text" id="coName" placeholder="예: 현대건설">
-    <label>대표자 (선택)</label>
-    <input type="text" id="coCeo" placeholder="대표자명">
-    <label>시도 (선택)</label>
-    <select id="coArea">
+  <div class="header-contact"><span class="dot"></span><span>문의: <strong>유성훈</strong>(031-8030-4137)</span></div>
+</div></header>
+<main class="main-content"><div class="container">
+<section class="section-block">
+  <div class="section-header"><h2 class="section-title"><span class="accent-bar"></span>핵심 조회 업무</h2><span class="section-note">실태조사 대상 업체 및 소재지 정보 통합 조회</span></div>
+
+  <article class="card card-search">
+    <div class="card-header"><div class="card-title-group"><span class="card-badge orange">조회 1</span><h2>건설업체 등록 조회 (키스콘)</h2></div><span class="card-source">출처: 국토교통부 KISCON</span></div>
+    <div class="card-body">
+      <div class="search-form">
+        <div class="form-field field-lg"><label class="form-label" for="coName">업체명</label><input id="coName" class="form-input" type="text" placeholder="예: 현대건설" onkeydown="if(event.key==='Enter')searchCompany()"></div>
+        <div class="form-field"><label class="form-label" for="coCeo">대표자 (선택)</label><input id="coCeo" class="form-input" type="text" placeholder="대표자명" onkeydown="if(event.key==='Enter')searchCompany()"></div>
+        <div class="form-field field-sm"><label class="form-label" for="coArea">시도 (선택)</label><select id="coArea" class="form-select">
       <option value="">전국</option>
       <option value="11">서울</option><option value="12">전남광주</option>
       <option value="21">부산</option><option value="22">대구</option>
@@ -69,23 +127,29 @@
       <option value="33">충북</option><option value="34">충남</option>
       <option value="35">전북</option><option value="37">경북</option>
       <option value="38">경남</option><option value="39">제주</option>
-    </select>
-    <button onclick="searchCompany()">조회하기</button>
-    <div class="result" id="coResult">업체명을 입력하고 조회하세요. 결과는 키스콘(건설산업지식정보시스템) 자료입니다.</div>
-  </section>
+    </select></div>
+        <div class="form-actions"><button type="button" class="btn btn-primary" onclick="searchCompany()">조회하기</button></div>
+      </div>
+      <div class="result" id="coResult">업체명을 입력하고 조회하세요. 결과는 키스콘(건설산업지식정보시스템) 자료입니다.</div>
+    </div>
+  </article>
 
-  <section class="card" style="grid-column:1/-1;">
-    <h2>건축물·토지 조회 (경기부동산포털)</h2>
-    <label>주소 (건물명·도로명·지번)</label>
-    <input type="text" id="grisAddr" placeholder="예: 의정부시 청사로 1">
-    <button onclick="searchGris()">조회하기</button>
-    <div class="result" id="grisResult">주소를 입력하면 해당 필지의 종합정보(건축물 용도 등)와 지도 링크가 표시됩니다.</div>
-  </section>
+  <article class="card card-search">
+    <div class="card-header"><div class="card-title-group"><span class="card-badge orange">조회 2</span><h2>건축물·토지 조회 (경기부동산포털)</h2></div><span class="card-source">출처: 경기부동산포털</span></div>
+    <div class="card-body">
+      <div class="search-form">
+        <div class="form-field field-lg"><label class="form-label" for="grisAddr">주소 (건물명·도로명·지번)</label><input id="grisAddr" class="form-input" type="text" placeholder="예: 의정부시 청사로 1" onkeydown="if(event.key==='Enter')searchGris()"></div>
+        <div class="form-actions"><button type="button" class="btn btn-primary" onclick="searchGris()">조회하기</button></div>
+      </div>
+      <div class="result" id="grisResult">주소를 입력하면 해당 필지의 종합정보(건축물 용도 등)와 지도 링크가 표시됩니다.</div>
+    </div>
+  </article>
 
-  <section class="card" style="grid-column:1/-1;">
-    <h2>업종별 업체 조회</h2>
-    <label>업종</label>
-    <select id="bizType">
+  <article class="card card-search">
+    <div class="card-header"><div class="card-title-group"><span class="card-badge orange">조회 3</span><h2>업종별 업체 조회</h2></div><span class="card-source">업종별 등록현황</span></div>
+    <div class="card-body">
+      <div class="search-form">
+        <div class="form-field field-sm"><label class="form-label" for="bizType">업종</label><select id="bizType" class="form-select">
       <option value="etis">엔지니어링</option>
       <option value="ekacem">건설엔지니어링</option>
       <option value="khba">주택건설사업자</option>
@@ -98,77 +162,74 @@
       <option value="publicdesign">공공디자인</option>
       <option value="fms1">시설물안전진단전문기관</option>
       <option value="fms2">안전점검전문기관</option>
-    </select>
-    <label>업체명</label>
-    <input type="text" id="bizName" placeholder="예: 현대">
-    <button onclick="searchBiz(1)">조회하기</button>
-    <div class="result" id="bizResult">업종을 고르고 업체명을 입력하세요.</div>
-    <div id="bizPager" style="display:none; gap:8px; margin-top:10px;">
-      <button type="button" id="bizPrev" onclick="searchBiz(bizPage-1)">이전</button>
-      <span id="bizPageLabel" style="align-self:center; white-space:nowrap;"></span>
-      <button type="button" id="bizNext" onclick="searchBiz(bizPage+1)">다음</button>
+    </select></div>
+        <div class="form-field field-lg"><label class="form-label" for="bizName">업체명</label><input id="bizName" class="form-input" type="text" placeholder="예: 현대" onkeydown="if(event.key==='Enter')searchBiz(1)"></div>
+        <div class="form-actions"><button type="button" class="btn btn-primary" onclick="searchBiz(1)">조회하기</button></div>
+      </div>
+      <div class="result" id="bizResult">업종을 고르고 업체명을 입력하세요.</div>
+      <nav class="pagination" id="bizPager" style="display:none;">
+        <button type="button" class="page-btn" id="bizPrev" onclick="searchBiz(bizPage-1)">이전</button>
+        <span class="page-info" id="bizPageLabel"></span>
+        <button type="button" class="page-btn" id="bizNext" onclick="searchBiz(bizPage+1)">다음</button>
+      </nav>
     </div>
-  </section>
+  </article>
+</section>
 
+<section class="section-block">
+  <div class="section-header"><h2 class="section-title"><span class="accent-bar"></span>계산 · 변환 도구</h2><span class="section-note">행정처분 기간 산정 및 면적 환산</span></div>
+  <div class="tools-grid">
+    <article class="card card-tool">
+      <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 4</span><h2>기간 계산</h2></div></div>
+      <div class="card-body"><div class="tool-form">
+        <div class="tool-row">
+          <div class="form-field"><label class="form-label" for="startDate">시작일</label><input id="startDate" class="form-input" type="date"></div>
+          <div class="form-field"><label class="form-label" for="endDate">종료일</label><input id="endDate" class="form-input" type="date"></div>
+        </div>
+        <div class="radio-group">
+          <label class="radio-item"><input type="radio" name="firstDay" value="exclude" checked>초일 불산입</label>
+          <label class="radio-item"><input type="radio" name="firstDay" value="include">초일 산입</label>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" onclick="calcPeriod()">계산하기</button>
+      </div><div class="result-box result" id="periodResult">날짜를 선택하세요.</div></div>
+    </article>
 
-  <section class="card">
-    <h2>기간 계산</h2>
-    <label>시작일</label>
-    <input type="date" id="startDate">
-    <label>종료일</label>
-    <input type="date" id="endDate">
-    <label>초일 산입 여부</label>
-    <div style="display:flex;gap:16px;font-size:15px;padding:4px 0;">
-      <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:15px;">
-        <input type="radio" name="firstDay" value="exclude" checked style="width:auto;"> 초일 불산입
-      </label>
-      <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:15px;">
-        <input type="radio" name="firstDay" value="include" style="width:auto;"> 초일 산입
-      </label>
-    </div>
-    <button onclick="calcPeriod()">계산하기</button>
-    <div class="result" id="periodResult">날짜를 선택하세요.</div>
-  </section>
+    <article class="card card-tool">
+      <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 5</span><h2>날짜 더하기·빼기</h2></div></div>
+      <div class="card-body"><div class="tool-form">
+        <div class="form-field"><label class="form-label" for="baseDate">기준일</label><input id="baseDate" class="form-input" type="date"></div>
+        <div class="form-field"><label class="form-label" for="days">일수 (빼려면 음수)</label><input id="days" class="form-input" type="number" value="30"></div>
+        <div class="radio-group">
+          <label class="radio-item"><input type="radio" name="firstDayAdd" value="exclude" checked>초일 불산입</label>
+          <label class="radio-item"><input type="radio" name="firstDayAdd" value="include">초일 산입</label>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" onclick="addDays()">계산하기</button>
+      </div><div class="result-box result" id="addResult">기준일과 일수를 입력하세요.</div></div>
+    </article>
 
-  <section class="card">
-    <h2>날짜 더하기·빼기</h2>
-    <label>기준일</label>
-    <input type="date" id="baseDate">
-    <label>일수 (빼려면 음수)</label>
-    <input type="number" id="days" value="30">
-    <label>초일 산입 여부</label>
-    <div style="display:flex;gap:16px;font-size:15px;padding:4px 0;">
-      <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:15px;">
-        <input type="radio" name="firstDayAdd" value="exclude" checked style="width:auto;"> 초일 불산입
-      </label>
-      <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:15px;">
-        <input type="radio" name="firstDayAdd" value="include" style="width:auto;"> 초일 산입
-      </label>
-    </div>
-    <button onclick="addDays()">계산하기</button>
-    <div class="result" id="addResult">기준일과 일수를 입력하세요.</div>
-  </section>
+    <article class="card card-tool">
+      <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 6</span><h2>평 ↔ ㎡ 변환</h2></div></div>
+      <div class="card-body"><div class="tool-form">
+        <div class="form-field"><label class="form-label" for="pyeong">평</label><input id="pyeong" class="form-input text-right" type="number" step="0.01" placeholder="예: 30" oninput="fromPyeong()"></div>
+        <div class="form-field"><label class="form-label" for="sqm">제곱미터(㎡)</label><input id="sqm" class="form-input text-right" type="number" step="0.01" placeholder="예: 99.17" oninput="fromSqm()"></div>
+      </div><div class="result-box accent result">1평 = 3.305785㎡</div></div>
+    </article>
+  </div>
+</section>
 
-  <section class="card">
-    <h2>평 ↔ ㎡ 변환</h2>
-    <label>평</label>
-    <input type="number" id="pyeong" placeholder="예: 30" oninput="fromPyeong()">
-    <label>제곱미터(㎡)</label>
-    <input type="number" id="sqm" placeholder="예: 99.17" oninput="fromSqm()">
-    <div class="result">1평 = 3.305785㎡</div>
-  </section>
+<section class="section-block">
+  <div class="section-header"><h2 class="section-title"><span class="accent-bar"></span>법령 · 업무 링크</h2><span class="section-note">자주 참고하는 법령 및 행정시스템</span></div>
+  <article class="card card-tool"><div class="card-body"><div class="links-grid">
+    <a class="link-item" href="https://www.law.go.kr/법령/건설산업기본법" target="_blank" rel="noopener"><div><span class="link-title">건설산업기본법</span><span class="link-desc">국가법령정보센터</span></div><span class="link-ext">↗</span></a>
+    <a class="link-item" href="https://www.law.go.kr/법령/건설산업기본법시행령" target="_blank" rel="noopener"><div><span class="link-title">건설산업기본법 시행령</span><span class="link-desc">국가법령정보센터</span></div><span class="link-ext">↗</span></a>
+    <a class="link-item" href="https://www.law.go.kr/법령/건설산업기본법시행규칙" target="_blank" rel="noopener"><div><span class="link-title">건설산업기본법 시행규칙</span><span class="link-desc">국가법령정보센터</span></div><span class="link-ext">↗</span></a>
+    <a class="link-item" href="https://www.law.go.kr" target="_blank" rel="noopener"><div><span class="link-title">국가법령정보센터</span><span class="link-desc">법령 검색</span></div><span class="link-ext">↗</span></a>
+    <a class="link-item" href="https://www.gg.go.kr" target="_blank" rel="noopener"><div><span class="link-title">경기도청</span><span class="link-desc">경기도 공식 홈페이지</span></div><span class="link-ext">↗</span></a>
+  </div></div></article>
+</section>
+</div></main>
+<footer class="site-footer"><div class="container footer-inner"><span>경기도청 건설업조사팀 · 내부 업무용 도구 페이지</span><span>문의: 유성훈 (031-8030-4137)</span></div></footer>
 
-
-  <section class="card links">
-    <h2>법령·업무 링크</h2>
-    <a href="https://www.law.go.kr/법령/건설산업기본법" target="_blank" rel="noopener">건설산업기본법 (국가법령정보센터)</a>
-    <a href="https://www.law.go.kr/법령/건설산업기본법시행령" target="_blank" rel="noopener">건설산업기본법 시행령</a>
-    <a href="https://www.law.go.kr/법령/건설산업기본법시행규칙" target="_blank" rel="noopener">건설산업기본법 시행규칙</a>
-    <a href="https://www.law.go.kr" target="_blank" rel="noopener">국가법령정보센터</a>
-    <a href="https://www.gg.go.kr" target="_blank" rel="noopener">경기도청</a>
-  </section>
-</main>
-<footer>Cons_gg · 업무 도구 페이지</footer>
 <script>
   const fmt = d => d.toLocaleDateString('ko-KR', {year:'numeric',month:'long',day:'numeric',weekday:'long'});
   function calcPeriod() {
@@ -217,32 +278,32 @@
     const area = document.getElementById('coArea').value;
     const out = document.getElementById('coResult');
     if (!name && !ceo) { out.textContent = '업체명 또는 대표자를 입력하세요.'; return; }
-    out.innerHTML = '<span class="spinner"></span>조회 중입니다...';
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
       const q = new URLSearchParams({ name, ceo, area, page: coPage });
       const res = await fetch('https://cons-gg.porscher7791.workers.dev/?' + q);
       const data = await res.json();
       if (!data.rows || data.rows.length === 0) {
-        out.textContent = coPage > 1 ? '더 이상 결과가 없습니다.' : '검색된 결과가 없습니다. 업체명·대표자를 확인하세요.';
+        out.innerHTML = '<div class="state-box empty">' + (coPage > 1 ? '더 이상 결과가 없습니다.' : '검색된 결과가 없습니다. 업체명·대표자를 확인하세요.') + '</div>';
         return;
       }
-      let html = '<div style="overflow-x:auto;"><table class="results"><tr>' +
-        '<th>상호</th><th>대표자</th><th>영업소재지</th><th>업체상태</th><th>등록업종</th><th>전화번호</th></tr>';
+      let html = '<div class="table-wrap"><table class="data-table"><thead><tr>' +
+        '<th>상호</th><th>대표자</th><th>영업소재지</th><th class="text-center">업체상태</th><th>등록업종</th><th>전화번호</th></tr></thead><tbody>';
       for (const r of data.rows) {
         html += '<tr><td><b>' + r[1] + '</b></td><td>' + r[3] + '</td><td>' + r[4] +
           '</td><td>' + r[5] + '</td><td>' + r[6] + '</td><td>' + r[7] + '</td></tr>';
       }
-      html += '</table></div>';
-      html += '<div style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;">';
-      if (coPage > 1) html += '<button style="width:auto;margin:0;padding:8px 16px;" onclick="searchCompany(' + (coPage - 1) + ')">이전</button>';
-      html += '<b>' + coPage + '페이지</b>';
-      if (data.hasNext) html += '<button style="width:auto;margin:0;padding:8px 16px;" onclick="searchCompany(' + (coPage + 1) + ')">다음</button>';
-      html += '</div>';
+      html += '</tbody></table></div>';
+      html += '<nav class="pagination">';
+      html += '<button type="button" class="page-btn" ' + (coPage <= 1 ? 'disabled' : 'onclick="searchCompany(' + (coPage - 1) + ')"') + '>이전</button>';
+      html += '<span class="page-info"><strong>' + coPage + '</strong> 페이지</span>';
+      html += '<button type="button" class="page-btn" ' + (!data.hasNext ? 'disabled' : 'onclick="searchCompany(' + (coPage + 1) + ')"') + '>다음</button>';
+      html += '</nav>';
       html += '<p style="margin:8px 0 0;font-size:13px;color:var(--muted);text-align:center;">' +
         '상세정보는 <a href="https://www.kiscon.net/" target="_blank" rel="noopener">키스콘</a>에서 확인하세요.</p>';
       out.innerHTML = html;
     } catch (e) {
-      out.textContent = '조회에 실패했습니다. 잠시 후 다시 시도하세요.';
+      out.innerHTML = '<div class="state-box error">응답없음</div>';
     }
   }
 
@@ -250,28 +311,28 @@
     const addr = document.getElementById('grisAddr').value.trim();
     const out = document.getElementById('grisResult');
     if (!addr) { out.textContent = '주소를 입력하세요.'; return; }
-    out.innerHTML = '<span class="spinner"></span>조회 중입니다...';
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
       const res = await fetch('https://cons-gg.porscher7791.workers.dev/gris?addr=' + encodeURIComponent(addr));
       const data = await res.json();
       if (!data.items || data.items.length === 0) {
-        out.textContent = '검색된 결과가 없습니다. 주소를 확인하세요.';
+        out.innerHTML = '<div class="state-box empty">검색된 결과가 없습니다. 주소를 확인하세요.</div>';
         return;
       }
-      let html = '<div style="overflow-x:auto;"><table class="results"><tr><th>주소</th><th>지목</th><th>용도지역</th><th>면적</th><th>개별공시지가</th><th>종합정보</th><th>지도</th></tr>';
+      let html = '<div class="table-wrap"><table class="data-table"><thead><tr><th>주소</th><th>지목</th><th>용도지역</th><th>면적</th><th>개별공시지가</th><th>종합정보</th><th>지도</th></tr></thead><tbody>';
       for (const it of data.items) {
         const addr = it.jibun + (it.building ? ' (' + it.building + ')' : '') +
           (it.road ? '<br>' + it.road : '');
         html += '<tr><td>' + addr + '</td><td>' + it.jimok + '</td><td>' + it.useRegion + '</td>' +
           '<td>' + it.area + '</td><td>' + it.jiga + '</td>' +
-          '<td><button type="button" onclick="toggleGrisDetail(this, \'' + it.pnu + '\')">건축물정보 보기</button></td>' +
-          '<td><a href="' + it.map + '" target="_blank" rel="noopener">지도 보기</a></td></tr>' +
+          '<td><button type="button" class="btn btn-outline btn-sm" onclick="toggleGrisDetail(this, \'' + it.pnu + '\')">건축물정보 보기</button></td>' +
+          '<td><a class="map-link" href="' + it.map + '" target="_blank" rel="noopener">지도 보기 ↗</a></td></tr>' +
           '<tr class="gris-detail" style="display:none;"><td colspan="7"></td></tr>';
       }
-      html += '</table></div>';
+      html += '</tbody></table></div>';
       out.innerHTML = html;
     } catch (e) {
-      out.textContent = '조회에 실패했습니다. 잠시 후 다시 시도하세요.';
+      out.innerHTML = '<div class="state-box error">응답없음</div>';
     }
   }
 
@@ -283,7 +344,7 @@
     row.style.display = '';
     btn.textContent = '닫기';
     if (cell.dataset.loaded) return;
-    cell.innerHTML = '<span class="spinner"></span>불러오는 중입니다...';
+    cell.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>불러오는 중입니다...</span></div>';
     try {
       const res = await fetch('https://cons-gg.porscher7791.workers.dev/gris/detail?pnu=' + pnu);
       const data = await res.json();
@@ -294,16 +355,16 @@
       if (!data.buildings || data.buildings.length === 0) {
         html += '<p style="margin:4px 0;">건축물 정보가 없습니다.</p>';
       } else {
-        html += '<div style="overflow-x:auto;"><table class="results"><tr><th>대장구분</th><th>주용도</th><th>대지면적</th><th>건축면적</th><th>연면적(㎡)</th><th>용적률</th><th>구조</th><th>층수(지상/지하)</th><th>허가일자</th></tr>';
+        html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>대장구분</th><th>주용도</th><th>대지면적</th><th>건축면적</th><th>연면적(㎡)</th><th>용적률</th><th>구조</th><th>층수(지상/지하)</th><th>허가일자</th></tr></thead><tbody>';
         for (const b of data.buildings) {
           html += '<tr><td>' + b.kind + '</td><td>' + b.use + '</td><td>' + b.platArea + '</td><td>' + b.archArea + '</td><td>' + b.totArea + '</td><td>' + b.vlRat + '</td><td>' + b.structure + '</td><td>' + b.floors + '</td><td>' + b.permitDay + '</td></tr>';
         }
-        html += '</table></div>';
+        html += '</tbody></table></div>';
       }
       cell.innerHTML = html;
       cell.dataset.loaded = '1';
     } catch (e) {
-      cell.textContent = '불러오기에 실패했습니다. 잠시 후 다시 시도하세요.';
+      cell.innerHTML = '<div class="state-box error">응답없음</div>';
     }
   }
 
@@ -315,7 +376,7 @@
     const pager = document.getElementById('bizPager');
     if (!name) { out.textContent = '업체명을 입력하세요.'; return; }
     bizPage = Math.max(1, page);
-    out.innerHTML = '<span class="spinner"></span>조회 중입니다...';
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
       let data = null, lastErr = null;
       for (let i = 0; i < 3 && !data; i++) {
@@ -327,7 +388,7 @@
       }
       if (!data) throw lastErr;
       if (!data.rows || data.rows.length === 0) {
-        out.textContent = data.debug ? '응답없음' : '검색된 결과가 없습니다.';
+        out.innerHTML = data.debug ? '<div class="state-box error">응답없음</div>' : '<div class="state-box empty">검색된 결과가 없습니다.</div>';
         pager.style.display = 'none';
         return;
       }
@@ -346,20 +407,20 @@
         fms1: ['No', '업체명', '등록분야', '대표자', '소재지', '전화번호', '등록일자', '등록상태'],
         fms2: ['No', '업체명', '등록분야', '대표자', '소재지', '전화번호', '등록일자', '등록상태'],
       };
-      let html = (data.total ? '<p style="margin:0 0 6px;">총 ' + data.total + '개사</p>' : '') +
-        '<div style="overflow-x:auto;"><table class="results"><tr>' +
-        heads[type].map(h => '<th>' + h + '</th>').join('') + '</tr>';
+      let html = (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + data.total + '개사</strong></span></div>' : '') +
+        '<div class="table-wrap"><table class="data-table"><thead><tr>' +
+        heads[type].map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>';
       for (const row of data.rows) {
         html += '<tr>' + row.map(c => '<td>' + c + '</td>').join('') + '</tr>';
       }
-      html += '</table></div>';
+      html += '</tbody></table></div>';
       out.innerHTML = html;
       pager.style.display = 'flex';
       document.getElementById('bizPageLabel').textContent = bizPage + '페이지';
       document.getElementById('bizPrev').disabled = bizPage <= 1;
       document.getElementById('bizNext').disabled = !data.hasNext;
     } catch (e) {
-      out.textContent = '응답없음';
+      out.innerHTML = '<div class="state-box error">응답없음</div>';
     }
   }
 </script>
