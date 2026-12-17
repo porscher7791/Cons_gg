@@ -93,6 +93,8 @@
       <option value="ftims">산림기술용역업</option>
       <option value="rnd">기업부설연구소/전담부서</option>
       <option value="publicdesign">공공디자인</option>
+      <option value="fms1">시설물안전진단전문기관</option>
+      <option value="fms2">안전점검전문기관</option>
     </select>
     <label>업체명</label>
     <input type="text" id="bizName" placeholder="예: 현대">
@@ -332,6 +334,8 @@
         rnd: ['번호', '기업명', '연구소/전담부서명', '규모', '연구분야', '구분', '홍보제품'],
         kidp: ['No.', '분야', '기업명', '사업자 등록 번호', '지역', '전문인력수', '조회수'],
         publicdesign: ['NO', '회사명', '대표자명', '소재지', '전문인력', '전문회사 신고일'],
+        fms1: ['No', '업체명', '등록분야', '대표자', '소재지', '전화번호', '등록일자', '등록상태'],
+        fms2: ['No', '업체명', '등록분야', '대표자', '소재지', '전화번호', '등록일자', '등록상태'],
       };
       let html = (data.total ? '<p style="margin:0 0 6px;">총 ' + data.total + '개사</p>' : '') +
         '<div style="overflow-x:auto;"><table class="results"><tr>' +
