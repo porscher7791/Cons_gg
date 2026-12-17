@@ -222,6 +222,34 @@
         out.textContent = '검색된 결과가 없습니다. 주소를 확인하세요.';
         return;
       }
+      let html = '<div style="overflow-x:auto;"><table class="results"><tr><th>주소</th><th>지목</th><th>용도지역</th><th>면적</th><th>개별공시지가</th><th>종합정보</th><th>지도</th></tr>';
+      for (const it of data.items) {
+        const addr = it.jibun + (it.building ? ' (' + it.building + ')' : '') +
+          (it.road ? '<br>' + it.road : '');
+        html += '<tr><td>' + addr + '</td><td>' + it.jimok + '</td><td>' + it.useRegion + '</td>' +
+          '<td>' + it.area + '</td><td>' + it.jiga + '</td>' +
+          '<td><a href="' + it.info + '" target="_blank" rel="noopener">건축물 용도 등 보기</a></td>' +
+          '<td><a href="' + it.map + '" target="_blank" rel="noopener">지도 보기</a></td></tr>';
+      }
+      html += '</table></div>';
+      out.innerHTML = html;
+    } catch (e) {
+      out.textContent = '조회에 실패했습니다. 잠시 후 다시 시도하세요.';
+    }
+  }
+
+  async function searchGris() {
+    const addr = document.getElementById('grisAddr').value.trim();
+    const out = document.getElementById('grisResult');
+    if (!addr) { out.textContent = '주소를 입력하세요.'; return; }
+    out.textContent = '조회 중입니다...';
+    try {
+      const res = await fetch('https://cons-gg.porscher7791.workers.dev/gris?addr=' + encodeURIComponent(addr));
+      const data = await res.json();
+      if (!data.items || data.items.length === 0) {
+        out.textContent = '검색된 결과가 없습니다. 주소를 확인하세요.';
+        return;
+      }
       let html = '<div style="overflow-x:auto;"><table class="results"><tr><th>주소</th><th>종합정보</th><th>지도</th></tr>';
       for (const it of data.items) {
         html += '<tr><td>' + it.title + '</td>' +
