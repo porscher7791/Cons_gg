@@ -37,6 +37,15 @@
     <input type="date" id="startDate">
     <label>종료일</label>
     <input type="date" id="endDate">
+    <label>초일 산입 여부</label>
+    <div style="display:flex;gap:16px;font-size:15px;padding:4px 0;">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:15px;">
+        <input type="radio" name="firstDay" value="exclude" checked style="width:auto;"> 초일 불산입
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:15px;">
+        <input type="radio" name="firstDay" value="include" style="width:auto;"> 초일 산입
+      </label>
+    </div>
     <button onclick="calcPeriod()">계산하기</button>
     <div class="result" id="periodResult">날짜를 선택하세요.</div>
   </section>
@@ -78,14 +87,17 @@
     const out = document.getElementById('periodResult');
     if (!s || !e) { out.textContent = '날짜를 모두 선택하세요.'; return; }
     const sd = new Date(s + 'T00:00:00'), ed = new Date(e + 'T00:00:00');
+    const includeFirst = document.querySelector('input[name="firstDay"]:checked').value === 'include';
     const diff = Math.round((ed - sd) / 86400000);
+    if (diff < 0) { out.textContent = '종료일이 시작일보다 빠릅니다.'; return; }
+    const period = diff + (includeFirst ? 1 : 0);
     let weekdays = 0;
-    const step = diff >= 0 ? 1 : -1;
-    for (let i = 0; i !== diff; i += step) {
-      const d = new Date(sd); d.setDate(d.getDate() + i + step);
-      if (d.getDay() !== 0 && d.getDay() !== 6) weekdays += step;
+    const from = includeFirst ? 0 : 1;
+    for (let i = from; i <= diff; i++) {
+      const d = new Date(sd); d.setDate(d.getDate() + i);
+      if (d.getDay() !== 0 && d.getDay() !== 6) weekdays++;
     }
-    out.innerHTML = '차이: <b>' + diff + '일</b> (양쪽 포함 ' + (Math.abs(diff) + 1) + '일)<br>주말 제외: 약 <b>' + weekdays + '일</b> (공휴일 미반영)';
+    out.innerHTML = (includeFirst ? '초일 산입' : '초일 불산입') + ' 기준 기간: <b>' + period + '일</b><br>주말 제외: 약 <b>' + weekdays + '일</b> (공휴일 미반영)';
   }
   function addDays() {
     const b = document.getElementById('baseDate').value;
