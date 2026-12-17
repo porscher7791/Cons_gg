@@ -164,7 +164,9 @@
     document.getElementById('pyeong').value = isNaN(v) ? '' : (v / 3.305785).toFixed(2);
   }
 
-  async function searchCompany() {
+  let coPage = 1;
+  async function searchCompany(page) {
+    coPage = page || 1;
     const name = document.getElementById('coName').value.trim();
     const ceo = document.getElementById('coCeo').value.trim();
     const area = document.getElementById('coArea').value;
@@ -172,11 +174,11 @@
     if (!name && !ceo) { out.textContent = '업체명 또는 대표자를 입력하세요.'; return; }
     out.textContent = '조회 중입니다...';
     try {
-      const q = new URLSearchParams({ name, ceo, area });
+      const q = new URLSearchParams({ name, ceo, area, page: coPage });
       const res = await fetch('https://cons-gg.porscher7791.workers.dev/?' + q);
       const data = await res.json();
       if (!data.rows || data.rows.length === 0) {
-        out.textContent = '검색된 결과가 없습니다. 업체명·대표자를 확인하세요.';
+        out.textContent = coPage > 1 ? '더 이상 결과가 없습니다.' : '검색된 결과가 없습니다. 업체명·대표자를 확인하세요.';
         return;
       }
       let html = '<div style="overflow-x:auto;"><table class="results"><tr>' +
@@ -185,9 +187,14 @@
         html += '<tr><td><b>' + r[1] + '</b></td><td>' + r[3] + '</td><td>' + r[4] +
           '</td><td>' + r[5] + '</td><td>' + r[6] + '</td><td>' + r[7] + '</td></tr>';
       }
-      html += '</table></div><p style="margin:8px 0 0;font-size:13px;color:var(--muted);">' +
-        '상위 ' + data.rows.length + '건만 표시됩니다. 전체 결과와 상세정보는 ' +
-        '<a href="https://www.kiscon.net/" target="_blank" rel="noopener">키스콘</a>에서 확인하세요.</p>';
+      html += '</table></div>';
+      html += '<div style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;">';
+      if (coPage > 1) html += '<button style="width:auto;margin:0;padding:8px 16px;" onclick="searchCompany(' + (coPage - 1) + ')">이전</button>';
+      html += '<b>' + coPage + '페이지</b>';
+      if (data.hasNext) html += '<button style="width:auto;margin:0;padding:8px 16px;" onclick="searchCompany(' + (coPage + 1) + ')">다음</button>';
+      html += '</div>';
+      html += '<p style="margin:8px 0 0;font-size:13px;color:var(--muted);text-align:center;">' +
+        '상세정보는 <a href="https://www.kiscon.net/" target="_blank" rel="noopener">키스콘</a>에서 확인하세요.</p>';
       out.innerHTML = html;
     } catch (e) {
       out.textContent = '조회에 실패했습니다. 잠시 후 다시 시도하세요.';
