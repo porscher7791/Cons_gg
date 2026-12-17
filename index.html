@@ -84,6 +84,7 @@
     <label>업종</label>
     <select id="bizType">
       <option value="etis">엔지니어링</option>
+      <option value="ekacem">건설엔지니어링</option>
     </select>
     <label>업체명</label>
     <input type="text" id="bizName" placeholder="예: 현대">
@@ -311,7 +312,10 @@
         pager.style.display = 'none';
         return;
       }
-      const heads = { etis: ['[엔업] 신고번호/신고일자/휴업일자', '[컨업] 신고번호/신고일자/휴업일자', '사업자명', '대표자', '전화번호', '팩스번호'] };
+      const heads = {
+        etis: ['[엔업] 신고번호/신고일자/휴업일자', '[컨업] 신고번호/신고일자/휴업일자', '사업자명', '대표자', '전화번호', '팩스번호'],
+        ekacem: ['종류', '상호', '등록일', '등록번호', '대표자', '협회회원 구분/관리번호', '기타'],
+      };
       let html = (data.total ? '<p style="margin:0 0 6px;">총 ' + data.total + '개사</p>' : '') +
         '<div style="overflow-x:auto;"><table class="results"><tr>' +
         heads[type].map(h => '<th>' + h + '</th>').join('') + '</tr>';
@@ -323,7 +327,7 @@
       pager.style.display = 'flex';
       document.getElementById('bizPageLabel').textContent = bizPage + '페이지';
       document.getElementById('bizPrev').disabled = bizPage <= 1;
-      document.getElementById('bizNext').disabled = data.rows.length < 10;
+      document.getElementById('bizNext').disabled = !data.hasNext;
     } catch (e) {
       out.textContent = '조회에 실패했습니다. 잠시 후 다시 시도하세요.';
     }
