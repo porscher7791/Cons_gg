@@ -379,12 +379,13 @@ a{color:inherit;text-decoration:none}
     out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
       let data = null, lastErr = null;
-      for (let i = 0; i < 3 && !data; i++) {
+      for (let i = 0; i < 5; i++) {
         try {
           const res = await fetch('https://cons-gg.porscher7791.workers.dev/' + type +
-            '?name=' + encodeURIComponent(name) + '&page=' + bizPage + '&_=' + Date.now());
+            '?name=' + encodeURIComponent(name) + '&page=' + bizPage + '&_=' + Date.now() + '_' + i);
           data = await res.json();
-        } catch (e) { lastErr = e; }
+          if (!data.debug) break;
+        } catch (e) { lastErr = e; data = null; }
       }
       if (!data) throw lastErr;
       if (!data.rows || data.rows.length === 0) {
