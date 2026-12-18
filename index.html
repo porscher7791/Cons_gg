@@ -438,8 +438,27 @@ a{color:inherit;text-decoration:none}
       }
       }
       if (!data) throw lastErr;
+      const sourceUrls = {
+        etis: 'https://www.etis.or.kr/webs/qry/QryChaeList.jsp?topParam=5',
+        ekacem: 'https://www.ekacem.or.kr:446/cyber/comp2.asp',
+        khba: 'https://www.khba.or.kr/user/member/searchCompany.do',
+        kica: 'https://ictis.kica.or.kr/construct/assessment/compSearch',
+        keca: 'https://www.keca.or.kr/ecic/ad/ad0101.do?menuCd=6047',
+        ekffa: 'https://www.ekffa.or.kr/fe/member/NR_listCompany.do?upKindcode=10&_m=41',
+        mesr: 'https://gris.gg.go.kr/mesr/selectMesurementList.do',
+        ftims: 'https://ftims.forest.go.kr/FTIMS/wrkbns/selectWrkBnsList.do',
+        rnd: 'https://www.rnd.or.kr/user/infoservice/search5.do',
+        publicdesign: 'https://publicdesign.kr/crtfExpertCorp/list/menu/885',
+        fms1: 'https://www.fms.or.kr/com/mainFrame.do',
+        fms2: 'https://www.fms.or.kr/com/mainFrame.do',
+        gims: 'https://www.gims.go.kr/organ.do?org_cate_id=1',
+        reb: 'https://www.vworld.kr/dtld/developer/dtld_list_s001.do',
+        kcpra: 'https://kcpra.or.kr/?act=board&bbs_code=sub0403',
+        kidp: 'https://designfirm.kidp.or.kr/search/list',
+      };
+      const sourceLink = sourceUrls[type] ? '<div class="table-meta"><a href="' + sourceUrls[type] + '" target="_blank" rel="noopener">원본 사이트에서 조회하기 ↗</a></div>' : '';
       if (!data.rows || data.rows.length === 0) {
-        out.innerHTML = data.debug ? '<div class="state-box error">응답없음</div>' : '<div class="state-box empty">검색된 결과가 없습니다.</div>';
+        out.innerHTML = (data.debug ? '<div class="state-box error">응답없음</div>' : '<div class="state-box empty">검색된 결과가 없습니다.</div>') + sourceLink;
         pager.style.display = 'none';
         return;
       }
@@ -462,7 +481,7 @@ a{color:inherit;text-decoration:none}
         kcpra: ['상호', '주소', '전화번호', '등록업종'],
         kidp: ['No.', '분야', '기업명', '사업자등록번호', '지역', '전문인력수', '조회수'],
       };
-      let html = (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + esc(data.total) + '개사</strong>' + (data.snapDate ? ' · ' + esc(data.snapDate) + ' 기준 저장 자료' : '') + '</span></div>' : '') +
+      let html = sourceLink + (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + esc(data.total) + '개사</strong>' + (data.snapDate ? ' · ' + esc(data.snapDate) + ' 기준 저장 자료' : '') + '</span></div>' : '') +
         '<div class="table-wrap"><table class="data-table"><thead><tr>' +
         heads[type].map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
       for (const row of data.rows) {
