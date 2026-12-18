@@ -164,6 +164,7 @@ a{color:inherit;text-decoration:none}
       <option value="fms2">안전점검전문기관</option>
       <option value="gims">지하수개발 시공업체</option>
       <option value="reb">부동산개발업 (경기도)</option>
+      <option value="kcpra">문화재수리업 (협회 회원사)</option>
     </select></div>
         <div class="form-field field-lg"><label class="form-label" for="bizName">업체명</label><input id="bizName" class="form-input" type="text" placeholder="예: 현대" onkeydown="if(event.key==='Enter')searchBiz(1)"></div>
         <div class="form-actions"><button type="button" class="btn btn-primary" onclick="searchBiz(1)">조회하기</button></div>
@@ -457,6 +458,7 @@ a{color:inherit;text-decoration:none}
         fms2: ['No', '업체명', '등록분야', '대표자', '소재지', '전화번호', '등록일자', '등록상태'],
         gims: ['번호', '상호명', '연락처', '주소'],
         reb: ['상호', '대표자', '법인종류', '자본금(천원)', '전문인력', '등록요건상태', '영업소소재지', '등록일', '등록상태'],
+        kcpra: ['상호', '주소', '전화번호', '등록업종'],
       };
       let html = (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + esc(data.total) + '개사</strong>' + (data.snapDate ? ' · ' + esc(data.snapDate) + ' 기준 저장 자료' : '') + '</span></div>' : '') +
         '<div class="table-wrap"><table class="data-table"><thead><tr>' +
