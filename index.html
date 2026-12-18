@@ -232,6 +232,10 @@ a{color:inherit;text-decoration:none}
 
 <script>
   const fmt = d => d.toLocaleDateString('ko-KR', {year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  const esc = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  const safeUrl = v => { try { const u = new URL(String(v || '')); return (u.protocol === 'http:' || u.protocol === 'https:') ? esc(u.href) : '#'; } catch (e) { return '#'; } };
+  const fetchJson = async (url, ms) => { const c = new AbortController(); const timer = setTimeout(() => c.abort(), ms || 25000); try { const r = await fetch(url, { signal: c.signal }); return await r.json(); } finally { clearTimeout(timer); } };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
   function calcPeriod() {
     const s = document.getElementById('startDate').value;
     const e = document.getElementById('endDate').value;
@@ -281,8 +285,7 @@ a{color:inherit;text-decoration:none}
     out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
       const q = new URLSearchParams({ name, ceo, area, page: coPage });
-      const res = await fetch('https://cons-gg.porscher7791.workers.dev/?' + q);
-      const data = await res.json();
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/?' + q, 30000);
       if (!data.rows || data.rows.length === 0) {
         out.innerHTML = '<div class="state-box empty">' + (coPage > 1 ? '더 이상 결과가 없습니다.' : '검색된 결과가 없습니다. 업체명·대표자를 확인하세요.') + '</div>';
         return;
@@ -290,8 +293,8 @@ a{color:inherit;text-decoration:none}
       let html = '<div class="table-wrap"><table class="data-table"><thead><tr>' +
         '<th>상호</th><th>대표자</th><th>영업소재지</th><th class="text-center">업체상태</th><th>등록업종</th><th>전화번호</th></tr></thead><tbody>';
       for (const r of data.rows) {
-        html += '<tr><td><b>' + r[1] + '</b></td><td>' + r[3] + '</td><td>' + r[4] +
-          '</td><td>' + r[5] + '</td><td>' + r[6] + '</td><td>' + r[7] + '</td></tr>';
+        html += '<tr><td><b>' + esc(r[1]) + '</b></td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) +
+          '</td><td>' + esc(r[5]) + '</td><td>' + esc(r[6]) + '</td><td>' + esc(r[7]) + '</td></tr>';
       }
       html += '</tbody></table></div>';
       html += '<nav class="pagination">';
@@ -313,20 +316,20 @@ a{color:inherit;text-decoration:none}
     if (!addr) { out.textContent = '주소를 입력하세요.'; return; }
     out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
-      const res = await fetch('https://cons-gg.porscher7791.workers.dev/gris?addr=' + encodeURIComponent(addr));
-      const data = await res.json();
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/gris?addr=' + encodeURIComponent(addr), 30000);
       if (!data.items || data.items.length === 0) {
         out.innerHTML = '<div class="state-box empty">검색된 결과가 없습니다. 주소를 확인하세요.</div>';
         return;
       }
       let html = '<div class="table-wrap"><table class="data-table"><thead><tr><th>주소</th><th>지목</th><th>용도지역</th><th>면적</th><th>개별공시지가</th><th>종합정보</th><th>지도</th></tr></thead><tbody>';
       for (const it of data.items) {
-        const addr = it.jibun + (it.building ? ' (' + it.building + ')' : '') +
-          (it.road ? '<br>' + it.road : '');
-        html += '<tr><td>' + addr + '</td><td>' + it.jimok + '</td><td>' + it.useRegion + '</td>' +
-          '<td>' + it.area + '</td><td>' + it.jiga + '</td>' +
-          '<td><button type="button" class="btn btn-outline btn-sm" onclick="toggleGrisDetail(this, \'' + it.pnu + '\')">건축물정보 보기</button></td>' +
-          '<td><a class="map-link" href="' + it.map + '" target="_blank" rel="noopener">지도 보기 ↗</a></td></tr>' +
+        const addr = esc(it.jibun) + (it.building ? ' (' + esc(it.building) + ')' : '') +
+          (it.road ? '<br>' + esc(it.road) : '');
+        const pnu = String(it.pnu || '').replace(/[^A-Za-z0-9]/g, '');
+        html += '<tr><td>' + addr + '</td><td>' + esc(it.jimok) + '</td><td>' + esc(it.useRegion) + '</td>' +
+          '<td>' + esc(it.area) + '</td><td>' + esc(it.jiga) + '</td>' +
+          '<td><button type="button" class="btn btn-outline btn-sm" onclick="toggleGrisDetail(this, \'' + pnu + '\')">건축물정보 보기</button></td>' +
+          '<td><a class="map-link" href="' + safeUrl(it.map) + '" target="_blank" rel="noopener">지도 보기 ↗</a></td></tr>' +
           '<tr class="gris-detail" style="display:none;"><td colspan="7"></td></tr>';
       }
       html += '</tbody></table></div>';
@@ -346,18 +349,17 @@ a{color:inherit;text-decoration:none}
     if (cell.dataset.loaded) return;
     cell.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>불러오는 중입니다...</span></div>';
     try {
-      const res = await fetch('https://cons-gg.porscher7791.workers.dev/gris/detail?pnu=' + pnu);
-      const data = await res.json();
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/gris/detail?pnu=' + encodeURIComponent(String(pnu).replace(/[^A-Za-z0-9]/g, '')), 30000);
       let html = '';
       if (data.useLand && data.useLand.length) {
-        html += '<p style="margin:4px 0;"><b>토지이용계획:</b> ' + data.useLand.join(', ') + '</p>';
+        html += '<p style="margin:4px 0;"><b>토지이용계획:</b> ' + data.useLand.map(esc).join(', ') + '</p>';
       }
       if (!data.buildings || data.buildings.length === 0) {
         html += '<p style="margin:4px 0;">건축물 정보가 없습니다.</p>';
       } else {
         html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>대장구분</th><th>주용도</th><th>대지면적</th><th>건축면적</th><th>연면적(㎡)</th><th>용적률</th><th>구조</th><th>층수(지상/지하)</th><th>허가일자</th></tr></thead><tbody>';
         for (const b of data.buildings) {
-          html += '<tr><td>' + b.kind + '</td><td>' + b.use + '</td><td>' + b.platArea + '</td><td>' + b.archArea + '</td><td>' + b.totArea + '</td><td>' + b.vlRat + '</td><td>' + b.structure + '</td><td>' + b.floors + '</td><td>' + b.permitDay + '</td></tr>';
+          html += '<tr><td>' + esc(b.kind) + '</td><td>' + esc(b.use) + '</td><td>' + esc(b.platArea) + '</td><td>' + esc(b.archArea) + '</td><td>' + esc(b.totArea) + '</td><td>' + esc(b.vlRat) + '</td><td>' + esc(b.structure) + '</td><td>' + esc(b.floors) + '</td><td>' + esc(b.permitDay) + '</td></tr>';
         }
         html += '</tbody></table></div>';
       }
@@ -379,11 +381,17 @@ a{color:inherit;text-decoration:none}
     out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
       let data = null, lastErr = null;
-      for (let i = 0; i < 5; i++) {
+      const isFms = (type === 'fms1' || type === 'fms2');
+      const maxTry = isFms ? 3 : 5;
+      for (let i = 0; i < maxTry; i++) {
+        if (i > 0) {
+          out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>' +
+            (isFms ? '원본 서버 응답이 느려 다시 시도 중입니다 (' + (i + 1) + '/' + maxTry + ')...' : '조회 중입니다...') + '</span></div>';
+          await sleep(isFms ? 1000 * i : 400 * i);
+        }
         try {
-          const res = await fetch('https://cons-gg.porscher7791.workers.dev/' + type +
-            '?name=' + encodeURIComponent(name) + '&page=' + bizPage + '&_=' + Date.now() + '_' + i);
-          data = await res.json();
+          data = await fetchJson('https://cons-gg.porscher7791.workers.dev/' + type +
+            '?name=' + encodeURIComponent(name) + '&page=' + bizPage, isFms ? 35000 : 30000);
           if (!data.debug) break;
         } catch (e) { lastErr = e; data = null; }
       }
@@ -408,11 +416,11 @@ a{color:inherit;text-decoration:none}
         fms1: ['No', '업체명', '등록분야', '대표자', '소재지', '전화번호', '등록일자', '등록상태'],
         fms2: ['No', '업체명', '등록분야', '대표자', '소재지', '전화번호', '등록일자', '등록상태'],
       };
-      let html = (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + data.total + '개사</strong></span></div>' : '') +
+      let html = (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + esc(data.total) + '개사</strong></span></div>' : '') +
         '<div class="table-wrap"><table class="data-table"><thead><tr>' +
-        heads[type].map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>';
+        heads[type].map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
       for (const row of data.rows) {
-        html += '<tr>' + row.map(c => '<td>' + c + '</td>').join('') + '</tr>';
+        html += '<tr>' + row.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>';
       }
       html += '</tbody></table></div>';
       out.innerHTML = html;
