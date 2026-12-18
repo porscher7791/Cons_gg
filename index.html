@@ -562,9 +562,9 @@ a{color:inherit;text-decoration:none}
     let i = 3;
     for (let k = 0; k < 4; k++) { if (amt <= bounds[k + 1]) { i = k; break; } }
     const loB = bounds[i], hiB = bounds[i + 1];
-    const loR = i === 0 ? 0 : d.rates[i - 1], hiR = d.rates[i];
-    const dec = ((amt - loB) * ((hiR - loR) / 100) / (hiB - loB)) * 100;
-    const rate = Math.trunc((loR + dec) * 1000) / 1000;
+    const loR = i === 0 ? d.rates[0] : d.rates[i - 1], hiR = d.rates[i];
+    const dec = amt > 3000000000 ? 0 : ((amt - loB) * ((hiR - loR) / 100) / (hiB - loB)) * 100;
+    const rate = amt > 3000000000 ? d.rates[3] : Math.trunc((loR + dec) * 1000) / 1000;
     let base = Math.floor(amt * rate / 100 / 1000) * 1000;
     const cap = hiB * hiR / 100;
     if (base > cap) base = cap;
