@@ -456,7 +456,7 @@ a{color:inherit;text-decoration:none}
         kcpra: 'https://kcpra.or.kr/?act=board&bbs_code=sub0403',
         kidp: 'https://designfirm.kidp.or.kr/search/list',
       };
-      const sourceLink = sourceUrls[type] ? '<div class="table-meta"><a href="' + sourceUrls[type] + '" target="_blank" rel="noopener">원본 사이트에서 조회하기 ↗</a></div>' : '';
+      const sourceLink = sourceUrls[type] ? '<div class="table-meta"><a href="' + sourceUrls[type] + '" target="_blank" rel="noopener">출처 ↗</a></div>' : '';
       if (!data.rows || data.rows.length === 0) {
         out.innerHTML = (data.debug ? '<div class="state-box error">응답없음</div>' : '<div class="state-box empty">검색된 결과가 없습니다.</div>') + sourceLink;
         pager.style.display = 'none';
