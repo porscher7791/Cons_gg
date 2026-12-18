@@ -92,6 +92,7 @@ a{color:inherit;text-decoration:none}
 .footer-inner{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 @media(max-width:1024px){.tools-grid,.links-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:768px){.gg-mark{width:52px;height:52px}.header-title-link h1{font-size:1.38rem}.search-form{flex-direction:column;align-items:stretch}.form-field,.field-sm,.field-lg{flex:1 1 auto}.form-actions{width:100%}.form-actions .btn{flex:1}.tools-grid,.links-grid{grid-template-columns:1fr}.tool-row{flex-direction:column}}
+.fine-check{display:flex;gap:8px;align-items:flex-start;font-size:.88rem;line-height:1.45;margin-top:8px;cursor:pointer}.fine-check input{margin-top:3px;flex-shrink:0}@media(max-width:768px){.fine-grid{grid-template-columns:1fr !important}}
 </style>
 </head>
 <body>
@@ -217,6 +218,32 @@ a{color:inherit;text-decoration:none}
       </div><div class="result-box accent result">1평 = 3.305785㎡</div></div>
     </article>
   </div>
+  <article class="card card-tool" style="margin-top:16px">
+    <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 4</span><h2>과징금 계산 (직선보간법)</h2></div><span class="card-source">건설산업기본법 시행령 [별표 6] · 건설업관리규정</span></div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px" class="fine-grid">
+        <div>
+          <div class="form-field"><label class="form-label" for="fineType">위반행위</label><select id="fineType" class="form-select" onchange="calcFine()"></select></div>
+          <div class="result-box" id="fineLaw" style="margin-top:10px"></div>
+          <div class="form-field" style="margin-top:12px"><label class="form-label" for="fineAmt">도급(하도급 또는 재하도급)금액 (원)</label><input id="fineAmt" class="form-input text-right" type="text" inputmode="numeric" placeholder="예: 341,000,000" oninput="calcFine()"></div>
+        </div>
+        <div>
+          <div class="form-label">감경 (각 1/6)</div>
+          <label class="fine-check"><input type="checkbox" class="fine-down" onchange="calcFine()"> 최근 3년 이내에 제재처분을 받은 사실이 없는 때 (시정명령 및 과태료부과 제외)</label>
+          <label class="fine-check"><input type="checkbox" class="fine-down" onchange="calcFine()"> 법령해석상 착오 등으로 위반행위를 한 후 시정을 완료한 경우로서 정상을 참작할 필요가 있는 때</label>
+          <label class="fine-check"><input type="checkbox" class="fine-down" onchange="calcFine()"> 위반행위로 다른 사람에게 2주 이상 치료를 요하는 피해나 1억원 이상의 물적 피해가 발생한 사실이 없는 때 (허가·인가·등록·신고 절차 위반으로 발생한 경우 제외)</label>
+          <div class="form-label" style="margin-top:12px">가중 (각 1/6)</div>
+          <label class="fine-check"><input type="checkbox" class="fine-up" onchange="calcFine()"> 최근 1년 이내에 제재처분을 받은 사실이 있는 때 (시정명령 및 과태료부과 제외)</label>
+          <label class="fine-check"><input type="checkbox" class="fine-up" onchange="calcFine()"> 위반행위가 제재처분대상 건설업자의 고의 또는 중과실에 의한 때</label>
+          <label class="fine-check"><input type="checkbox" class="fine-up" onchange="calcFine()"> 위반행위로 타인에게 인명피해(사망) 또는 1억원 이상의 물적 피해를 발생하게 한 사실이 있는 때</label>
+          <div class="form-label" style="margin-top:12px">특례</div>
+          <label class="fine-check"><input type="checkbox" id="fineNoDown" onchange="calcFine()"> 법 제38조의2 위반(부정한 청탁에 의한 재물·재산상 이익 취득 및 공여 금지)으로 법 제82조의2에 해당 — 감경 제외</label>
+          <label class="fine-check"><input type="checkbox" id="fineHalfUp" onchange="calcFine()"> 최근 1년 이내 하도급제한 위반으로 법 제82조제2항제3호에 해당하여 제재처분을 받은 사실이 있는 때 — 1/2 가중</label>
+        </div>
+      </div>
+      <div class="result-box accent result" id="fineResult" style="margin-top:16px">위반행위와 도급금액을 입력하세요.</div>
+    </div>
+  </article>
 </section>
 
 <section class="section-block">
@@ -503,6 +530,55 @@ a{color:inherit;text-decoration:none}
       out.innerHTML = '<div class="state-box error">응답없음</div>';
     }
   }
+
+  const fineData = [
+    { act: '법 제16조를 위반하여 건설공사를 도급 또는 하도급 받은 경우', law: '법 제82조 제2항 제1호', rates: [30, 24, 16, 8] },
+    { act: '법 제28조의2제1항을 위반하여 건설공사를 직접시공하지 않은 경우', law: '법 제82조 제2항 제2호', rates: [24, 18, 12, 6] },
+    { act: '도급받은 건설공사의 일부를 해당업종의 건설업등록을 하지 않은 자에게 하도급(재하도급을 포함한다)한 경우', law: '법 제82조 제2항 제3호', rates: [24, 18, 12, 6] },
+    { act: '도급받은 건설공사의 전부 또는 주요부분의 대부분을 1인에게 하도급한 경우', law: '법 제82조 제2항 제3호', rates: [30, 24, 16, 8] },
+    { act: '도급받은 건설공사의 전부 또는 주요부분의 대부분을 2인 이상에게 하도급한 경우', law: '법 제82조 제2항 제3호', rates: [24, 18, 12, 6] },
+    { act: '도급받은 건설공사의 일부를 발주자의 승낙없이 동일한 업종에 해당하는 건설업자에게 하도급한 경우', law: '법 제82조 제2항 제3호', rates: [16, 12, 8, 4] },
+    { act: '재하도급금지규정에 위반하였으나 해당 업종의 건설업자에게 재하도급한 경우', law: '법 제82조 제2항 제3호', rates: [16, 12, 8, 4] },
+    { act: '법 제47조제2항에 따른 공사금액의 하한에 미달하는 공사를 도급받은 경우', law: '법 제82조 제2항 제4호', rates: [24, 18, 12, 6] },
+  ];
+  (function () {
+    const sel = document.getElementById('fineType');
+    fineData.forEach((d, i) => {
+      const o = document.createElement('option');
+      o.value = i; o.textContent = (i + 1) + '. ' + d.act;
+      sel.appendChild(o);
+    });
+    sel.value = 2;
+  })();
+  function calcFine() {
+    const d = fineData[Number(document.getElementById('fineType').value)];
+    document.getElementById('fineLaw').innerHTML = '해당 법 조문: <strong>' + d.law + '</strong><br>과징금 비율 — 5천만원까지 ' + d.rates[0] + '% · 1억원 ' + d.rates[1] + '% · 5억원 ' + d.rates[2] + '% · 30억원 이상 ' + d.rates[3] + '%';
+    const amtInput = document.getElementById('fineAmt');
+    const amt = Number(amtInput.value.replace(/[^0-9]/g, ''));
+    amtInput.value = amt ? amt.toLocaleString('ko-KR') : '';
+    const out = document.getElementById('fineResult');
+    if (!amt) { out.textContent = '도급금액을 입력하세요.'; return; }
+    const bounds = [0, 50000000, 100000000, 500000000, 3000000000];
+    let i = 3;
+    for (let k = 0; k < 4; k++) { if (amt <= bounds[k + 1]) { i = k; break; } }
+    const loB = bounds[i], hiB = bounds[i + 1];
+    const loR = i === 0 ? 0 : d.rates[i - 1], hiR = d.rates[i];
+    const dec = ((amt - loB) * ((hiR - loR) / 100) / (hiB - loB)) * 100;
+    const rate = Math.trunc((loR + dec) * 1000) / 1000;
+    let base = Math.floor(amt * rate / 100 / 1000) * 1000;
+    const cap = hiB * hiR / 100;
+    if (base > cap) base = cap;
+    const downCnt = document.querySelectorAll('.fine-down:checked').length;
+    const upCnt = document.querySelectorAll('.fine-up:checked').length;
+    const down = document.getElementById('fineNoDown').checked ? 0 : downCnt / 6;
+    const up = document.getElementById('fineHalfUp').checked ? 1 / 2 : upCnt / 6;
+    const final = Math.floor(base * (1 - down) * (1 + up) / 1000) * 1000;
+    const won = (n) => n.toLocaleString('ko-KR') + '원';
+    out.innerHTML = '과징금 금액: <strong style="font-size:1.25rem">' + won(final) + '</strong><br>' +
+      '보간 비율 ' + rate + '% · 기본 과징금 ' + won(base) +
+      (down ? ' · 감경 ' + downCnt + '/6' : '') + (up ? ' · 가중 ' + (document.getElementById('fineHalfUp').checked ? '1/2' : upCnt + '/6') : '');
+  }
+  calcFine();
 </script>
 </body>
 </html>
