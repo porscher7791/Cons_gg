@@ -381,6 +381,20 @@ a{color:inherit;text-decoration:none}
     out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
       let data = null, lastErr = null;
+      if (type === 'reb') {
+        if (!window.__rebData) {
+          const loadParts = async (base) => {
+            const parts = await Promise.all([1,2,3,4,5,6,7,8].map(i => fetchJson(base + 'reb-gg-' + i + '.json', 30000)));
+            return { date: parts[0].date, rows: parts.flatMap(x => x.rows) };
+          };
+          try { window.__rebData = await loadParts(''); }
+          catch (e) { window.__rebData = await loadParts('https://porscher7791.github.io/Cons_gg/'); }
+        }
+        const q = name.replace(/\s/g, '');
+        const matched = window.__rebData.rows.filter(r => r[0].replace(/\s/g, '').includes(q));
+        data = { rows: matched.slice((bizPage - 1) * 10, bizPage * 10), total: String(matched.length),
+                 hasNext: matched.length > bizPage * 10, debug: null, snapDate: window.__rebData.date };
+      } else {
       const isFms = (type === 'fms1' || type === 'fms2');
       const maxTry = isFms ? 3 : 5;
       for (let i = 0; i < maxTry; i++) {
@@ -394,6 +408,7 @@ a{color:inherit;text-decoration:none}
             '?name=' + encodeURIComponent(name) + '&page=' + bizPage, isFms ? 95000 : 30000);
           if (!data.debug) break;
         } catch (e) { lastErr = e; data = null; }
+      }
       }
       if (!data) throw lastErr;
       if (!data.rows || data.rows.length === 0) {
@@ -416,7 +431,7 @@ a{color:inherit;text-decoration:none}
         fms1: ['No', '업체명', '등록분야', '대표자', '소재지', '전화번호', '등록일자', '등록상태'],
         fms2: ['No', '업체명', '등록분야', '대표자', '소재지', '전화번호', '등록일자', '등록상태'],
         gims: ['번호', '상호명', '연락처', '주소'],
-        reb: ['등록번호', '상호명', '대표자', '소재지', '등록일', '전화번호'],
+        reb: ['상호', '대표자', '법인종류', '자본금(천원)', '전문인력', '등록요건상태', '영업소소재지', '등록일', '등록상태'],
       };
       let html = (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + esc(data.total) + '개사</strong>' + (data.snapDate ? ' · ' + esc(data.snapDate) + ' 기준 저장 자료' : '') + '</span></div>' : '') +
         '<div class="table-wrap"><table class="data-table"><thead><tr>' +
