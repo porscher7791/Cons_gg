@@ -389,7 +389,7 @@ a{color:inherit;text-decoration:none}
         }
         try {
           data = await fetchJson('https://cons-gg.porscher7791.workers.dev/' + type +
-            '?name=' + encodeURIComponent(name) + '&page=' + bizPage, isFms ? 35000 : 30000);
+            '?name=' + encodeURIComponent(name) + '&page=' + bizPage, isFms ? 95000 : 30000);
           if (!data.debug) break;
         } catch (e) { lastErr = e; data = null; }
       }
