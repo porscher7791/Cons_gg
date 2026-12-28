@@ -148,6 +148,17 @@ a{color:inherit;text-decoration:none}
   </article>
 
   <article class="card card-search">
+    <div class="card-header"><div class="card-title-group"><span class="card-badge orange">조회 2-1</span><h2>사업자등록 상태 조회 (국세청)</h2></div><span class="card-source">출처: 공공데이터포털 국세청 사업자등록정보</span></div>
+    <div class="card-body">
+      <div class="search-form">
+        <div class="form-field field-lg"><label class="form-label" for="ntsBno">사업자등록번호</label><input id="ntsBno" class="form-input" type="text" placeholder="예: 101-81-16293" onkeydown="if(event.key==='Enter')searchNts()"></div>
+        <div class="form-actions"><button type="button" class="btn btn-primary" onclick="searchNts()">조회하기</button></div>
+      </div>
+      <div class="result" id="ntsResult">사업자등록번호를 입력하면 계속사업자·휴업·폐업 여부가 표시됩니다.</div>
+    </div>
+  </article>
+
+  <article class="card card-search">
     <div class="card-header"><div class="card-title-group"><span class="card-badge orange">조회 3</span><h2>업종별 업체 조회</h2></div><span class="card-source" style="color:#d32f2f;font-weight:600">※ 업종별 등록현황 · 원본 서버 사정에 따라 응답이 늦거나 끊길 수 있습니다. 응답없음이 뜨면 잠시 후 다시 조회해주세요.</span></div>
     <div class="card-body">
       <div class="search-form">
@@ -442,6 +453,22 @@ a{color:inherit;text-decoration:none}
       }
       html += '</tbody></table></div>';
       out.innerHTML = html;
+    } catch (e) {
+      out.innerHTML = '<div class="state-box error">응답없음</div>';
+    }
+  }
+
+
+  async function searchNts() {
+    const bno = document.getElementById('ntsBno').value.replace(/[^0-9]/g, '');
+    const out = document.getElementById('ntsResult');
+    if (bno.length !== 10) { out.textContent = '사업자등록번호 10자리를 입력하세요.'; return; }
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
+    try {
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/nts?bno=' + bno, 30000);
+      if (!data.item) { out.innerHTML = '<div class="state-box empty">조회 결과가 없습니다.</div>'; return; }
+      const it = data.item;
+      out.innerHTML = '<div class="table-wrap"><table class="data-table"><thead><tr><th>사업자등록번호</th><th>상태</th><th>과세유형</th><th>폐업일자</th></tr></thead><tbody><tr><td>' + esc(it.b_no) + '</td><td><b>' + esc(it.b_stt) + '</b></td><td>' + esc(it.tax_type) + '</td><td>' + esc(it.end_dt) + '</td></tr></tbody></table></div>';
     } catch (e) {
       out.innerHTML = '<div class="state-box error">응답없음</div>';
     }
