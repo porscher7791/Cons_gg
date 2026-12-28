@@ -341,7 +341,7 @@ a{color:inherit;text-decoration:none}
       }
       if (!data) throw new Error('no response');
       if (!data.rows || data.rows.length === 0) {
-        out.innerHTML = '<div class="state-box empty">' + (coPage > 1 ? '더 이상 결과가 없습니다.' : '검색된 결과가 없습니다. 업체명·대표자를 확인하세요.') + '</div>';
+        out.innerHTML = '<div class="state-box empty">' + (data.failed ? '원본 서버 응답이 끊겼습니다. 업체가 없는 것이 아니니 잠시 후 다시 조회하세요.' : (coPage > 1 ? '더 이상 결과가 없습니다.' : '검색된 결과가 없습니다. 업체명·대표자를 확인하세요.')) + '</div>';
         return;
       }
       let html = '<div class="table-wrap"><table class="data-table"><thead><tr>' +
