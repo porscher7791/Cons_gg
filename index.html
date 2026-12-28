@@ -431,6 +431,27 @@ a{color:inherit;text-decoration:none}
         html += '<tr><td>' + esc(b.bldNm) + '</td><td>' + esc(b.mainPurpsCdNm) + '</td><td>' + esc(b.strctCdNm) + '</td><td>' + esc(b.platArea) + '</td><td>' + esc(b.archArea) + '</td><td>' + esc(b.totArea) + '</td><td>' + esc(b.bcRat) + '</td><td>' + esc(b.vlRat) + '</td><td>' + esc(b.grndFlrCnt) + '/' + esc(b.ugrndFlrCnt) + '</td><td>' + esc(b.hhldCnt) + '/' + esc(b.fmlyCnt) + '/' + esc(b.hoCnt) + '</td><td>' + esc(b.totPkngCnt) + '</td><td>' + esc(b.useAprDay) + '</td></tr>';
       }
       html += '</tbody></table></div>';
+      html += '<p style="margin:8px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="searchBldFloors(this, \'' + pnu + '\')">층별 용도 보기</button></p><div id="bldFloors"></div>';
+      out.innerHTML = html;
+    } catch (e) {
+      out.innerHTML = '<div class="state-box error">응답없음</div>';
+    }
+  }
+
+  async function searchBldFloors(btn, pnu) {
+    const out = document.getElementById('bldFloors');
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>불러오는 중입니다...</span></div>';
+    try {
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/bld?op=floors&pnu=' + encodeURIComponent(pnu), 30000);
+      if (!data.items || data.items.length === 0) {
+        out.innerHTML = '<div class="state-box empty">층별 정보가 없습니다.</div>';
+        return;
+      }
+      let html = '<div class="table-wrap"><table class="data-table"><thead><tr><th>건물명</th><th>동명</th><th>층</th><th>층별 용도</th><th>면적(㎡)</th></tr></thead><tbody>';
+      for (const f of data.items) {
+        html += '<tr><td>' + esc(f.bldNm) + '</td><td>' + esc(f.dongNm) + '</td><td>' + esc(f.flrGbCdNm) + ' ' + esc(f.flrNoNm) + '</td><td>' + esc(f.mainPurpsCdNm) + (f.etcPurps ? ' (' + esc(f.etcPurps) + ')' : '') + '</td><td>' + esc(f.area) + '</td></tr>';
+      }
+      html += '</tbody></table></div>';
       out.innerHTML = html;
     } catch (e) {
       out.innerHTML = '<div class="state-box error">응답없음</div>';
