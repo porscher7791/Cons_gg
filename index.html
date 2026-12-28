@@ -212,11 +212,11 @@ a{color:inherit;text-decoration:none}
     </article>
 
     <article class="card card-tool">
-      <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 3</span><h2>평 ↔ ㎡ 변환</h2></div></div>
+      <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 3</span><h2>사업자등록 상태 조회 (국세청)</h2></div></div>
       <div class="card-body"><div class="tool-form">
-        <div class="form-field"><label class="form-label" for="pyeong">평</label><input id="pyeong" class="form-input text-right" type="number" step="0.01" placeholder="예: 30" oninput="fromPyeong()"></div>
-        <div class="form-field"><label class="form-label" for="sqm">제곱미터(㎡)</label><input id="sqm" class="form-input text-right" type="number" step="0.01" placeholder="예: 99.17" oninput="fromSqm()"></div>
-      </div><div class="result-box accent result">1평 = 3.305785㎡</div></div>
+        <div class="form-field"><label class="form-label" for="ntsBno">사업자등록번호</label><input id="ntsBno" class="form-input" type="text" placeholder="예: 101-81-16293" onkeydown="if(event.key==='Enter')searchNts()"></div>
+        <button type="button" class="btn btn-primary btn-block" onclick="searchNts()">조회하기</button>
+      </div><div class="result" id="ntsResult">사업자등록번호를 입력하면 계속사업자·휴업·폐업 여부가 표시됩니다.</div></div>
     </article>
   </div>
   <article class="card card-tool" style="margin-top:16px">
@@ -257,16 +257,6 @@ a{color:inherit;text-decoration:none}
     <a class="link-item" href="standards.html"><div><span class="link-title">건설업 등록기준</span><span class="link-desc">업종별 등록기준 · 관련종목 자격범위</span></div><span class="link-ext">→</span></a>
     <a class="link-item" href="https://www.gg.go.kr" target="_blank" rel="noopener"><div><span class="link-title">경기도청</span><span class="link-desc">경기도 공식 홈페이지</span></div><span class="link-ext">↗</span></a>
   </div></div></article>
-  <article class="card card-search">
-    <div class="card-header"><div class="card-title-group"><span class="card-badge orange">업무 링크</span><h2>사업자등록 상태 조회 (국세청)</h2></div><span class="card-source">출처: 공공데이터포털 국세청 사업자등록정보</span></div>
-    <div class="card-body">
-      <div class="search-form">
-        <div class="form-field field-lg"><label class="form-label" for="ntsBno">사업자등록번호</label><input id="ntsBno" class="form-input" type="text" placeholder="예: 101-81-16293" onkeydown="if(event.key==='Enter')searchNts()"></div>
-        <div class="form-actions"><button type="button" class="btn btn-primary" onclick="searchNts()">조회하기</button></div>
-      </div>
-      <div class="result" id="ntsResult">사업자등록번호를 입력하면 계속사업자·휴업·폐업 여부가 표시됩니다.</div>
-    </div>
-  </article>
 
 </section>
 </div></main>
