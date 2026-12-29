@@ -130,6 +130,15 @@ a{color:inherit;text-decoration:none}
   .fine-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
   .check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin:8px 0}
   .note-small{font-size:13px;color:var(--muted,#666);line-height:1.6}
+.fine-step{border:1px solid #d7e0ec;border-radius:12px;padding:14px;margin-top:12px}
+.fine-step>summary,.fine-step-title{font-weight:700;cursor:pointer;list-style:none}
+.fine-step>summary::-webkit-details-marker{display:none}
+.fine-step>summary::after{content:" 펼치기 ▾";color:#004ea2;font-size:.85em;font-weight:600}
+.fine-step[open]>summary::after{content:" 접기 ▴"}
+#fineResult:not(.show-detail) table tr:not(:last-child){display:none}
+#fineResult table tr:last-child td{font-size:1.5rem;font-weight:800;color:#003a7a}
+#fineResult table tr:last-child th{font-size:1rem}
+@media(max-width:768px){.fine-grid{grid-template-columns:1fr!important}#fineResult table tr:last-child td{font-size:1.25rem}}
 </style>
 </head>
 <body>
@@ -290,7 +299,7 @@ a{color:inherit;text-decoration:none}
   <article class="card card-tool" style="margin-top:16px">
     <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 4</span><h2>과징금 계산 (직선보간법)</h2></div><span class="card-source">건설산업기본법 제82조 · 시행령 제80조 [별표 6]</span></div>
     <div class="card-body">
-      <div class="fine-grid2">
+      <div class="fine-step"><div class="fine-step-title">1. 기본 입력</div><div class="fine-grid2" style="margin-top:10px">
         <div class="form-field"><label class="form-label" for="fineStart">위반행위 발생일</label><input id="fineStart" class="form-input" type="date" onchange="calcFine()"></div>
         <div class="form-field"><label class="form-label" for="fineEnd">위반행위 종료일</label><input id="fineEnd" class="form-input" type="date" onchange="fineAutoVersion();calcFine()"></div>
         <div class="form-field"><label class="form-label" for="fineFound">위반행위 적발일</label><input id="fineFound" class="form-input" type="date" onchange="calcFine()"></div>
@@ -306,11 +315,9 @@ a{color:inherit;text-decoration:none}
           <div class="form-field"><label class="form-label" for="fineType">위반행위 (별표 6 제2호나목)</label><select id="fineType" class="form-select" onchange="calcFine()"></select></div>
           <div class="result-box" id="fineLaw" style="margin-top:10px"></div>
           <div class="form-field" style="margin-top:12px"><label class="form-label" for="fineAmt">도급·하도급·재하도급 금액 (원)</label><input id="fineAmt" class="form-input text-right" type="text" inputmode="numeric" placeholder="예: 341,000,000" oninput="calcFine()"></div>
-          <div class="form-label" style="margin-top:14px">과징금 부과 제한 사전판정</div>
-          <div id="fineRestrict"></div>
         </div>
-        <div>
-          <div class="form-label">감경 사유 (각 2천만원, 영업정지 1개월 해당 시 1천만원 · 합계 기본액 1/2 범위)</div>
+        <details class="fine-step" style="margin-top:0"><summary>2. 감경·가중 사유</summary>
+          <div class="form-label" style="margin-top:10px">감경 사유 (각 2천만원, 영업정지 1개월 해당 시 1천만원 · 합계 기본액 1/2 범위)</div>
           <label class="fine-check"><input type="checkbox" class="fine-down" onchange="calcFine()"> 법령해석상의 착오 등으로 위반행위를 한 후 시정을 완료하여 정상을 참작할 필요가 있는 경우</label>
           <label class="fine-check"><input type="checkbox" class="fine-down" onchange="calcFine()"> 위반행위 적발일부터 최근 3년 이내에 제재처분을 받은 사실이 없는 경우 (시정명령·과태료 제외)</label>
           <label class="fine-check"><input type="checkbox" class="fine-down" id="fineSelfReport" onchange="calcFine()" disabled> 불법하도급 자진신고(국토교통부장관 고시기간 내) 후 상당한 기간 내 시정 완료 — 2027.1.23. 시행 예정 기준에서만 활성화</label>
@@ -319,10 +326,10 @@ a{color:inherit;text-decoration:none}
           <label class="fine-check"><input type="checkbox" class="fine-up" onchange="calcFine()"> 해당 위반행위로 타인(해당 건설사업자·소속 직원·근로자 제외)을 사망하게 하거나 1억원 이상의 물적 피해를 발생하게 한 경우</label>
           <label class="fine-check"><input type="checkbox" class="fine-up" onchange="calcFine()"> 해당 위반행위가 제재처분대상 건설사업자의 고의 또는 위반행위를 은폐·조작하기 위하여 발생한 경우</label>
           <p class="note-small">감경·가중 사유 인정 여부는 처분권자의 판단사항입니다. 이 계산기는 담당자가 인정한 것으로 선택한 사유를 반영합니다.</p>
-        </div>
-      </div>
-      <div class="result-box accent result" id="fineResult" style="margin-top:16px">위반행위와 금액을 입력하세요.</div>
-      <p style="margin-top:10px"><button type="button" class="btn btn-outline btn-sm" onclick="copyFineResult()">계산내역 복사</button></p>
+        </details>
+      </div></div>
+      <details class="fine-step"><summary>3. 과징금 부과 제한 사전판정</summary><div id="fineRestrict"></div></details><div class="result-box accent result" id="fineResult" style="margin-top:16px">위반행위와 금액을 입력하세요.</div>
+      <p style="margin-top:10px"><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('fineResult').classList.toggle('show-detail');this.textContent=document.getElementById('fineResult').classList.contains('show-detail')?'세부내역 접기':'세부내역 펼치기'">세부내역 펼치기</button> <button type="button" class="btn btn-outline btn-sm" onclick="copyFineResult()">계산내역 복사</button></p>
       <p class="note-small">본 계산 결과는 입력한 사실관계와 선택한 법령을 기준으로 산정한 참고자료이며, 실제 행정처분은 위반행위의 내용, 처분이력, 적용 법령 및 경과조치 등을 종합적으로 검토하여 결정하여야 합니다.</p>
     </div>
   </article>
