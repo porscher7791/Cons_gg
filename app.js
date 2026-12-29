@@ -33,6 +33,55 @@
     out.innerHTML = (includeFirst ? '초일 산입' : '초일 불산입') + ' 기준 ' +
       (n >= 0 ? n + '일 후: ' : Math.abs(n) + '일 전: ') + '<b>' + fmt(d) + '</b>';
   }
+
+  function addStayRow() {
+    const row = document.createElement('div');
+    row.className = 'stay-row';
+    row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px';
+    row.innerHTML = '<div class="form-field"><label class="form-label">집행정지 시작일</label><input class="form-input stay-start" type="date"></div>' +
+      '<div class="form-field"><label class="form-label">집행정지 종료일</label><input class="form-input stay-end" type="date"></div>';
+    document.getElementById('stayRows').appendChild(row);
+  }
+  function calcSuspension() {
+    const out = document.getElementById('susResult');
+    const parse = v => v ? new Date(v + 'T00:00:00') : null;
+    const day = 86400000;
+    const start = parse(document.getElementById('susStart').value);
+    const end = parse(document.getElementById('susEnd').value);
+    if (!start || !end || end < start) { out.textContent = '원래 영업정지 시작일·종료일을 확인하세요.'; return; }
+    const total = Math.round((end - start) / day) + 1;
+    const stays = [];
+    document.querySelectorAll('.stay-row').forEach(r => {
+      const a = parse(r.querySelector('.stay-start').value), b = parse(r.querySelector('.stay-end').value);
+      if (a && b && b >= a) stays.push([a, b]);
+    });
+    if (!stays.length) { out.textContent = '집행정지 구간을 입력하세요.'; return; }
+    stays.sort((x, y) => x[0] - y[0]);
+    const merged = [];
+    for (const [a, b] of stays) {
+      const last = merged[merged.length - 1];
+      if (last && a <= new Date(last[1].getTime() + day)) { if (b > last[1]) last[1] = b; }
+      else merged.push([a, b]);
+    }
+    let resume = parse(document.getElementById('susResume').value);
+    if (!resume) resume = new Date(merged[merged.length - 1][1].getTime() + day);
+    // 재개일 전날까지, 집행정지 구간을 제외하고 실제 집행된 일수
+    let executed = 0;
+    const until = new Date(resume.getTime() - day);
+    if (until >= start) {
+      executed = Math.round((until - start) / day) + 1;
+      for (const [a, b] of merged) {
+        const lo = a > start ? a : start, hi = b < until ? b : until;
+        if (hi >= lo) executed -= Math.round((hi - lo) / day) + 1;
+      }
+    }
+    executed = Math.max(0, Math.min(total, executed));
+    const remaining = total - executed;
+    if (remaining <= 0) { out.innerHTML = '총 <b>' + total + '일</b> 중 이미 <b>' + executed + '일</b> 집행되어 남은 기간이 없습니다.'; return; }
+    const newEnd = new Date(resume.getTime() + (remaining - 1) * day);
+    out.innerHTML = '총 영업정지 <b>' + total + '일</b> · 이미 집행 <b>' + executed + '일</b> · 남은 기간 <b>' + remaining + '일</b><br>' +
+      '재개일 <b>' + fmt(resume) + '</b> → 종료일 <b>' + fmt(newEnd) + '</b>';
+  }
   function fromPyeong() {
     const v = parseFloat(document.getElementById('pyeong').value);
     document.getElementById('sqm').value = isNaN(v) ? '' : (v * 3.305785).toFixed(2);
