@@ -233,6 +233,31 @@
   }
 
 
+
+  async function searchCorp() {
+    const name = document.getElementById('corpName').value.trim();
+    const out = document.getElementById('corpResult');
+    if (!name) { out.textContent = '상호명을 입력하세요.'; return; }
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
+    try {
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/corp?name=' + encodeURIComponent(name), 30000);
+      if (data.error) { out.innerHTML = '<div class="state-box error">' + esc(data.error) + '</div>'; return; }
+      if (!data.items || !data.items.length) { out.innerHTML = '<div class="state-box empty">검색된 후보가 없습니다. 법인명 표기를 확인하세요.</div>'; return; }
+      let html = '<div class="table-meta"><span>출처: ' + esc(data.source || '금융위원회 기업기본정보') + ' · 조회일시 ' + esc(new Date(data.checkedAt || Date.now()).toLocaleString('ko-KR')) + '</span></div>';
+      html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>법인명</th><th>대표자</th><th>사업자등록번호</th><th>법인등록번호</th><th>주소</th><th>설립일</th><th>선택</th></tr></thead><tbody>';
+      for (const it of data.items) {
+        const bzno = String(it.bzno || '').replace(/[^0-9]/g, '');
+        html += '<tr><td>' + esc(it.corpNm) + '</td><td>' + esc(it.enpRprFnm) + '</td><td>' + esc(bzno) + '</td><td>' + esc(it.crno) + '</td><td>' + esc(it.enpBsadr) + '</td><td>' + esc(it.enpEstbDt) + '</td>' +
+          '<td>' + (bzno.length === 10 ? '<button type="button" class="btn btn-outline btn-sm" onclick="pickCorp(\'' + bzno + '\')">상태조회</button>' : '번호 없음') + '</td></tr>';
+      }
+      html += '</tbody></table></div><p style="margin:6px 0;">동명 법인이 있을 수 있으니 대표자·주소를 확인하고 선택하세요.</p>';
+      out.innerHTML = html;
+    } catch (e) { out.innerHTML = '<div class="state-box error">응답없음</div>'; }
+  }
+  function pickCorp(bzno) {
+    document.getElementById('ntsBno').value = bzno;
+    searchNts();
+  }
   async function searchNts() {
     const bno = document.getElementById('ntsBno').value.replace(/[^0-9]/g, '');
     const out = document.getElementById('ntsResult');
