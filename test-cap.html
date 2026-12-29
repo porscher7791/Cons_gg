@@ -20,7 +20,7 @@ main{padding:24px 0 48px;display:grid;gap:18px}
 .card-h h2{font-size:1.05rem}.card-b{padding:16px 18px 18px}
 .note{font-size:.86rem;color:var(--sub);margin-bottom:12px}.note b{color:var(--dark)}
 textarea{width:100%;min-height:230px;resize:vertical;border:1px solid #d1d5db;border-radius:8px;padding:13px;font:400 .92rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--text)}
-textarea:focus,input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,78,162,.15)}
+.drop{border:2px dashed #93b8e4;border-radius:10px;background:#f8fbff;padding:18px;text-align:center;color:var(--sub);margin-bottom:12px;cursor:pointer}.drop.drag{border-color:var(--orange);background:#fff7f2}.drop b{color:var(--dark)}.drop small{display:block;margin-top:4px;color:var(--muted)}#ocrStatus{font-size:.86rem;font-weight:700;color:var(--dark);margin-top:8px;min-height:1.2em}textarea:focus,input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,78,162,.15)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px}
 .field{display:flex;flex-direction:column;gap:5px}.field label{font-size:.82rem;font-weight:600;color:var(--sub)}
 input,select{height:42px;border:1px solid #d1d5db;border-radius:6px;padding:0 11px;font:inherit;background:#fff}
@@ -58,6 +58,12 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:0 18px 30px
 <div class="card-h"><h2>1. 항목 붙여넣기</h2><span class="hint">엑셀 복사(탭 구분)·PDF 텍스트·직접 입력 모두 가능</span></div>
 <div class="card-b">
 <p class="note">한 줄에 <b>항목명 + 금액</b>이 오게 붙여넣으세요. 쉼표, 괄호 음수 <b>(1,000)</b>, <b>△1,000</b>도 읽습니다. 금액이 여러 열이면 <b>첫 번째 금액</b>을 사용합니다.</p>
+<div class="drop" id="drop" tabindex="0" role="button" aria-label="이미지 선택">
+<b>재무제표 이미지 올리기</b> — 클릭해 파일 선택, 여기로 끌어다 놓기, 또는 화면에서 Ctrl+V 붙여넣기
+<small>이미지는 서버로 전송·저장되지 않습니다. 글자 인식(OCR)은 이 브라우저 안에서만 실행됩니다. 업체명·사업자번호는 가리고 금액 부분만 올리세요.</small>
+<div id="ocrStatus"></div>
+</div>
+<input id="imgFile" type="file" accept="image/*" hidden>
 <textarea id="paste" spellcheck="false" placeholder="예)
 자산총계	1,250,000,000
 부채총계	820,000,000
@@ -105,6 +111,7 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:0 18px 30px
 </main>
 <footer>경기도청 건설업조사팀 · 내부 업무용 도구 페이지. 공식 서비스가 아닙니다.</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 var rows=[];
 var BAD_WORDS=['가지급금','가수금','주주임원종업원단기채권','주주·임원·종업원단기채권','관계회사대여금','특수관계자대여금','장기대여금','단기대여금','대여금','선급비용','미수수익','회수불능','부실자산','불량재고','체화재고','영업권','개발비','이연법인세자산'];
@@ -220,6 +227,32 @@ function loadSample(i){
  document.getElementById('paste').value=SAMPLES[i-1];
  document.getElementById('unit').value='1';
  parsePaste();
+}
+var dropEl=document.getElementById('drop'),fileEl=document.getElementById('imgFile'),ocrEl=document.getElementById('ocrStatus');
+dropEl.addEventListener('click',function(){fileEl.click()});
+dropEl.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fileEl.click()}});
+fileEl.addEventListener('change',function(){if(fileEl.files[0])runOcr(fileEl.files[0]);fileEl.value=''});
+['dragenter','dragover'].forEach(function(ev){dropEl.addEventListener(ev,function(e){e.preventDefault();dropEl.classList.add('drag')})});
+['dragleave','drop'].forEach(function(ev){dropEl.addEventListener(ev,function(e){e.preventDefault();dropEl.classList.remove('drag')})});
+dropEl.addEventListener('drop',function(e){var f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)runOcr(f)});
+document.addEventListener('paste',function(e){
+ var items=(e.clipboardData&&e.clipboardData.items)||[];
+ for(var i=0;i<items.length;i++){if(items[i].type.indexOf('image/')===0){var f=items[i].getAsFile();if(f){e.preventDefault();runOcr(f);return}}}
+});
+async function runOcr(file){
+ if(!file.type||file.type.indexOf('image/')!==0){ocrEl.textContent='이미지 파일만 올릴 수 있습니다.';return}
+ if(typeof Tesseract==='undefined'){ocrEl.textContent='OCR 기능을 불러오지 못했습니다. 인터넷 연결을 확인하세요.';return}
+ ocrEl.textContent='글자 인식 중입니다… 처음에는 한국어 인식 자료를 내려받아 시간이 걸릴 수 있습니다.';
+ try{
+  var res=await Tesseract.recognize(file,'kor+eng',{logger:function(m){
+   if(m.status==='recognizing text')ocrEl.textContent='글자 인식 중입니다… '+Math.round((m.progress||0)*100)+'%';
+  }});
+  var text=(res.data.text||'').trim();
+  if(!text){ocrEl.textContent='읽힌 글자가 없습니다. 더 선명한 이미지로 다시 시도하세요.';return}
+  document.getElementById('paste').value=text;
+  parsePaste();
+  ocrEl.textContent='인식 완료. 아래 항목과 금액이 맞는지 꼭 확인하세요. 틀린 숫자는 표에서 고칠 수 있습니다.';
+ }catch(err){ocrEl.textContent='인식에 실패했습니다. 다른 이미지로 다시 시도하세요.'}
 }
 document.getElementById('need').addEventListener('input',calc);
 document.getElementById('unit').addEventListener('change',function(){if(document.getElementById('paste').value.trim())parsePaste()});
