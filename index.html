@@ -245,6 +245,17 @@ a{color:inherit;text-decoration:none}
       <div class="result-box accent result" id="fineResult" style="margin-top:16px">위반행위와 도급금액을 입력하세요.</div>
     </div>
   </article>
+  <article class="card card-tool" style="margin-top:16px">
+    <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 5</span><h2>자본금 기준 판정</h2></div><span class="card-source">건설산업기본법 시행령 [별표 2]</span></div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px" class="fine-grid">
+        <div class="form-field"><label class="form-label" for="capBiz">업종</label><select id="capBiz" class="form-select" onchange="calcCap()"></select></div>
+        <div class="form-field"><label class="form-label" for="capType">구분</label><select id="capType" class="form-select" onchange="calcCap()"><option value="corp">법인</option><option value="indiv">개인</option></select></div>
+        <div class="form-field"><label class="form-label" for="capAmt">자본금 (원)</label><input id="capAmt" class="form-input text-right" type="text" inputmode="numeric" placeholder="예: 150,000,000" oninput="calcCap()"></div>
+      </div>
+      <div class="result-box accent result" id="capResult" style="margin-top:16px">업종과 자본금을 입력하세요.</div>
+    </div>
+  </article>
 </section>
 
 <section class="section-block">
@@ -649,6 +660,34 @@ a{color:inherit;text-decoration:none}
       (down ? ' · 감경 ' + downCnt + '/6' : '') + (up ? ' · 가중 ' + (document.getElementById('fineHalfUp').checked ? '1/2' : upCnt + '/6') : '');
   }
   calcFine();
+
+  const CAP = [
+    ['토목공사업',500000000,1000000000],['건축공사업',350000000,700000000],['토목건축공사업',850000000,1700000000],
+    ['산업ㆍ환경설비공사업',850000000,1700000000],['조경공사업',500000000,1000000000],
+    ['지반조성ㆍ포장공사업',150000000,150000000],['실내건축공사업',150000000,150000000],
+    ['금속ㆍ창호ㆍ지붕ㆍ건축물조립공사업',150000000,150000000],['도장ㆍ습식ㆍ방수ㆍ석공사업',150000000,150000000],
+    ['조경식재ㆍ시설물공사업',150000000,150000000],['철근ㆍ콘크리트공사업',150000000,150000000],
+    ['구조물해체ㆍ비계공사업',150000000,150000000],['상ㆍ하수도설비공사업',150000000,150000000],
+    ['철도ㆍ궤도공사업',150000000,300000000],['철강구조물공사업',150000000,300000000],
+    ['수중ㆍ준설공사업',150000000,150000000],['승강기ㆍ삭도공사업',150000000,150000000],
+    ['기계설비ㆍ가스공사업',150000000,150000000],['가스ㆍ난방공사업',0,0],['시설물유지관리업',200000000,200000000]
+  ];
+  (function(){ const sel=document.getElementById('capBiz'); if(sel) sel.innerHTML=CAP.map((c,i)=>'<option value="'+i+'">'+c[0]+'</option>').join(''); })();
+  function calcCap(){
+    const biz=CAP[+document.getElementById('capBiz').value];
+    const indiv=document.getElementById('capType').value==='indiv';
+    const need=indiv?biz[2]:biz[1];
+    const amtEl=document.getElementById('capAmt');
+    const raw=amtEl.value.replace(/[^0-9]/g,'');
+    amtEl.value=raw?Number(raw).toLocaleString('ko-KR'):'';
+    const amt=Number(raw||0);
+    const out=document.getElementById('capResult');
+    const won=n=>n.toLocaleString('ko-KR')+'원';
+    if(!need){ out.innerHTML=biz[0]+'은 자본금 기준이 없습니다.'; return; }
+    if(!amt){ out.innerHTML=biz[0]+' '+(indiv?'개인':'법인')+' 기준: <b>'+won(need)+' 이상</b>'; return; }
+    if(amt>=need) out.innerHTML='기준 <b>'+won(need)+'</b> · 입력 <b>'+won(amt)+'</b> → <b style="color:#0a7a33">충족</b> (초과 '+won(amt-need)+')';
+    else out.innerHTML='기준 <b>'+won(need)+'</b> · 입력 <b>'+won(amt)+'</b> → <b style="color:#c00">미달</b> (부족 '+won(need-amt)+')';
+  }
 </script>
 <script>fetch("https://abacus.jasoncameron.dev/hit/porscher7791-cons-gg/visits").then(r=>r.json()).then(d=>{document.getElementById("visit-count").textContent="방문자 수: "+Number(d.value).toLocaleString()+"명"}).catch(()=>{document.getElementById("visit-count").textContent=""})</script></body>
 </html>
