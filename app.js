@@ -42,21 +42,14 @@
   }
 
 
-  function bindStayRow(row){
-    const j=row.querySelector('.stay-jaegyeol'), d=row.querySelector('.stay-days');
-    const sync=()=>{ d.disabled=!!j.value; j.disabled=!!d.value;
-      d.style.opacity=d.disabled?0.4:1; j.style.opacity=j.disabled?0.4:1; };
-    j.addEventListener('input',sync); d.addEventListener('input',sync); sync();
-  }
-  document.querySelectorAll('.stay-row').forEach(bindStayRow);
   function addStayRow() {
     const row = document.createElement('div');
     row.className = 'stay-row';
     row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px';
     row.innerHTML = '<div class="form-field" style="grid-column:1/-1"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="date" max="9999-12-31"></div>' +
-      '<div class="form-field"><label class="form-label">② 효력 종료일</label><input class="form-input stay-jaegyeol" type="date" max="9999-12-31"></div>' +
-      '<div class="form-field"><label class="form-label">② 또는 선고일로부터 일수</label><input class="form-input stay-days" type="number" min="1" placeholder="예: 30"></div>';
-    document.getElementById('stayRows').appendChild(row); bindStayRow(row);
+      '<div class="form-field"><label class="form-label">② 재결일·선고일</label><input class="form-input stay-jaegyeol" type="date" max="9999-12-31"></div>' +
+       '<div class="form-field"><label class="form-label">③ 재개까지 일수</label><input class="form-input stay-days" type="number" min="0" value="30"></div>';
+    document.getElementById('stayRows').appendChild(row);
   }
   function calcSuspension() {
     const out = document.getElementById('susResult');
@@ -72,13 +65,14 @@
       const a = parse(r.querySelector('.stay-start').value);
       const jaegyeol = parse(r.querySelector('.stay-jaegyeol').value);
       const daysIn = parseInt(r.querySelector('.stay-days').value, 10);
-      if (!a) return;
-      let b = null;
-      if (jaegyeol && jaegyeol >= a) { b = jaegyeol; stayNotes.push('재결일 ' + fmt(b) + ' 효력 종료 → 재개 ' + fmt(new Date(b.getTime() + day))); }
-      else if (daysIn > 0) { b = new Date(a.getTime() + daysIn * day); stayNotes.push('결정일 ' + fmt(a) + '로부터 ' + daysIn + '일(초일불산입) → 효력 마지막 날 ' + fmt(b) + ', 재개 ' + fmt(new Date(b.getTime() + day))); }
-      if (b && b >= a) stays.push([a, b]);
+      if (!a || !jaegyeol) return;
+      const add = isNaN(daysIn) ? 0 : Math.max(0, daysIn);
+      const b = new Date(jaegyeol.getTime() + add * day);
+      if (b < a) return;
+      stayNotes.push('결정일 ' + fmt(a) + ' 정지 → 재결일·선고일 ' + fmt(jaegyeol) + (add > 0 ? '부터 ' + add + '일(초일불산입)' : '') + ' 효력 마지막 날 ' + fmt(b) + ', 재개 ' + fmt(new Date(b.getTime() + day)));
+      stays.push([a, b]);
     });
-    if (!stays.length) { out.textContent = '집행정지 구간을 입력하세요.'; return; }
+    if (!stays.length) { out.textContent = '① 집행정지 결정일과 ② 재결일·선고일을 입력하세요.'; return; }
     stays.sort((x, y) => x[0] - y[0]);
     const merged = [];
     for (const [a, b] of stays) {
