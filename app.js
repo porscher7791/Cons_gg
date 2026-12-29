@@ -41,6 +41,14 @@
       (n >= 0 ? n + '일 후: ' : Math.abs(n) + '일 전: ') + '<b>' + fmt(d) + '</b>';
   }
 
+
+  function bindStayRow(row){
+    const j=row.querySelector('.stay-jaegyeol'), d=row.querySelector('.stay-days');
+    const sync=()=>{ d.disabled=!!j.value; j.disabled=!!d.value;
+      d.style.opacity=d.disabled?0.4:1; j.style.opacity=j.disabled?0.4:1; };
+    j.addEventListener('input',sync); d.addEventListener('input',sync); sync();
+  }
+  document.querySelectorAll('.stay-row').forEach(bindStayRow);
   function addStayRow() {
     const row = document.createElement('div');
     row.className = 'stay-row';
@@ -48,7 +56,7 @@
     row.innerHTML = '<div class="form-field"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="date" max="9999-12-31"></div>' +
       '<div class="form-field"><label class="form-label">② 효력 종료일</label><input class="form-input stay-jaegyeol" type="date" max="9999-12-31"></div>' +
       '<div class="form-field" style="grid-column:1/-1"><label class="form-label">② 또는 선고일로부터 일수</label><input class="form-input stay-days" type="number" min="1" placeholder="예: 30"></div>';
-    document.getElementById('stayRows').appendChild(row);
+    document.getElementById('stayRows').appendChild(row); bindStayRow(row);
   }
   function calcSuspension() {
     const out = document.getElementById('susResult');
