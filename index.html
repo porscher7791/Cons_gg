@@ -254,6 +254,7 @@ a{color:inherit;text-decoration:none}
         <div class="form-field"><label class="form-label" for="capType">구분</label><select id="capType" class="form-select" onchange="calcCap()"><option value="corp">법인</option><option value="indiv">개인</option></select></div>
         <div class="form-field"><label class="form-label" for="capAmt">자본금 (원)</label><input id="capAmt" class="form-input text-right" type="text" inputmode="numeric" placeholder="예: 150,000,000" oninput="calcCap()"></div>
       </div>
+      <div style="color:#c00;font-weight:700;font-size:.9rem;margin-top:10px">※ 다른 법령에 따른 업종 보유 시 해당 겸업자본을 차감해야 합니다.</div>
       <div class="result-box accent result" id="capResult" style="margin-top:16px">업종과 자본금을 입력하세요.</div>
     </div>
   </article>
