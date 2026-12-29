@@ -240,8 +240,17 @@
     if (!name) { out.textContent = '상호명을 입력하세요.'; return; }
     out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
-      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/corp?name=' + encodeURIComponent(name), 30000);
-      if (data.error) { out.innerHTML = '<div class="state-box error">' + esc(data.error) + '</div>'; return; }
+      const [data, db] = await Promise.all([
+        fetchJson('https://cons-gg.porscher7791.workers.dev/corp?name=' + encodeURIComponent(name), 30000).catch(() => ({ items: [] })),
+        fetchJson('https://cons-gg.porscher7791.workers.dev/corpdb?name=' + encodeURIComponent(name), 30000).catch(() => ({ items: [] }))
+      ]);
+      const seenBz = new Set((data.items || []).map(it => String(it.bzno || '').replace(/[^0-9]/g, '')));
+      for (const r of (db.items || [])) {
+        if (seenBz.has(r.bizno)) continue;
+        data.items = data.items || [];
+        data.items.push({ corpNm: r.name, enpRprFnm: r.ceo, bzno: r.bizno, crno: '', enpBsadr: r.addr, _src: r.src + (r.detail ? ' · ' + r.detail : '') + ' (2026-12-29 기준)' });
+      }
+      if (data.error && !(data.items || []).length) { out.innerHTML = '<div class="state-box error">' + esc(data.error) + '</div>'; return; }
       if (!data.items || !data.items.length) { out.innerHTML = '<div class="state-box empty">검색된 후보가 없습니다. 법인명 표기를 확인하세요.</div>'; return; }
       let html = '<div class="table-meta"><span>출처: ' + esc(data.source || '금융위원회 기업기본정보') + ' · 조회일시 ' + esc(new Date(data.checkedAt || Date.now()).toLocaleString('ko-KR')) + '</span></div>';
       html += '<p style="margin:6px 0;">동명 법인이 있을 수 있으니 대표자·주소를 확인하고 선택하세요.</p>';
@@ -251,7 +260,7 @@
         const bznoFmt = bzno.length === 10 ? bzno.slice(0,3)+'-'+bzno.slice(3,5)+'-'+bzno.slice(5) : bzno;
         html += '<div class="corp-item" style="border:1px solid #d7e0ec;' + (idx >= 5 ? 'display:none;' : '') + 'border-radius:10px;padding:12px;margin:8px 0;">' +
           '<div style="font-weight:700;font-size:1rem;">' + esc(it.corpNm) + '</div>' +
-          '<div style="color:#445;font-size:.9rem;margin-top:4px;line-height:1.5;">대표자 ' + esc(it.enpRprFnm || '-') + ' · 사업자 ' + esc(bznoFmt || '-') + '<br>법인 ' + esc(it.crno || '-') + (it.enpEstbDt ? ' · 설립 ' + esc(it.enpEstbDt) : '') + '<br>' + esc(it.enpBsadr || '') + '</div>' +
+          '<div style="color:#445;font-size:.9rem;margin-top:4px;line-height:1.5;">대표자 ' + esc(it.enpRprFnm || '-') + ' · 사업자 ' + esc(bznoFmt || '-') + '<br>법인 ' + esc(it.crno || '-') + (it.enpEstbDt ? ' · 설립 ' + esc(it.enpEstbDt) : '') + '<br>' + esc(it.enpBsadr || '') + (it._src ? '<br>출처: ' + esc(it._src) : '') + '</div>' +
           (bzno.length === 10 ? '<button type="button" class="btn btn-primary btn-block" style="margin-top:10px;" onclick="pickCorp(\'' + bzno + '\')">이 업체 상태조회</button>' : '<div style="margin-top:8px;color:#c00;">사업자번호 없음</div>') +
           '</div>';
       });
