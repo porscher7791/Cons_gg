@@ -248,8 +248,9 @@ a{color:inherit;text-decoration:none}
   <article class="card card-tool" style="margin-top:16px">
     <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 5</span><h2>자본금 기준 판정</h2></div><span class="card-source">건설산업기본법 시행령 [별표 2]</span></div>
     <div class="card-body">
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px" class="fine-grid">
-        <div class="form-field"><label class="form-label" for="capBiz">업종</label><select id="capBiz" class="form-select" onchange="calcCap()"></select></div>
+      <div class="form-label">보유 업종 (여러 개 선택 가능)</div>
+      <div id="capBizList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin:8px 0 14px"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px" class="fine-grid">
         <div class="form-field"><label class="form-label" for="capType">구분</label><select id="capType" class="form-select" onchange="calcCap()"><option value="corp">법인</option><option value="indiv">개인</option></select></div>
         <div class="form-field"><label class="form-label" for="capAmt">자본금 (원)</label><input id="capAmt" class="form-input text-right" type="text" inputmode="numeric" placeholder="예: 150,000,000" oninput="calcCap()"></div>
       </div>
@@ -672,21 +673,23 @@ a{color:inherit;text-decoration:none}
     ['수중ㆍ준설공사업',150000000,150000000],['승강기ㆍ삭도공사업',150000000,150000000],
     ['기계설비ㆍ가스공사업',150000000,150000000],['가스ㆍ난방공사업',0,0],['시설물유지관리업',200000000,200000000]
   ];
-  (function(){ const sel=document.getElementById('capBiz'); if(sel) sel.innerHTML=CAP.map((c,i)=>'<option value="'+i+'">'+c[0]+'</option>').join(''); })();
+  (function(){ const box=document.getElementById('capBizList'); if(box) box.innerHTML=CAP.map((c,i)=>'<label class="fine-check"><input type="checkbox" class="cap-biz" value="'+i+'" onchange="calcCap()"> '+c[0]+'</label>').join(''); })();
   function calcCap(){
-    const biz=CAP[+document.getElementById('capBiz').value];
     const indiv=document.getElementById('capType').value==='indiv';
-    const need=indiv?biz[2]:biz[1];
+    const picked=[...document.querySelectorAll('.cap-biz:checked')].map(el=>CAP[+el.value]);
+    const need=picked.reduce((sum,c)=>sum+(indiv?c[2]:c[1]),0);
     const amtEl=document.getElementById('capAmt');
     const raw=amtEl.value.replace(/[^0-9]/g,'');
     amtEl.value=raw?Number(raw).toLocaleString('ko-KR'):'';
     const amt=Number(raw||0);
     const out=document.getElementById('capResult');
     const won=n=>n.toLocaleString('ko-KR')+'원';
-    if(!need){ out.innerHTML=biz[0]+'은 자본금 기준이 없습니다.'; return; }
-    if(!amt){ out.innerHTML=biz[0]+' '+(indiv?'개인':'법인')+' 기준: <b>'+won(need)+' 이상</b>'; return; }
-    if(amt>=need) out.innerHTML='기준 <b>'+won(need)+'</b> · 입력 <b>'+won(amt)+'</b> → <b style="color:#0a7a33">충족</b> (초과 '+won(amt-need)+')';
-    else out.innerHTML='기준 <b>'+won(need)+'</b> · 입력 <b>'+won(amt)+'</b> → <b style="color:#c00">미달</b> (부족 '+won(need-amt)+')';
+    if(!picked.length){ out.innerHTML='보유 업종을 선택하세요.'; return; }
+    const detail=picked.map(c=>c[0]+' '+won(indiv?c[2]:c[1])).join(' + ');
+    if(!need){ out.innerHTML='선택 업종은 자본금 기준이 없습니다.'; return; }
+    if(!amt){ out.innerHTML=detail+'<br>합산 기준: <b>'+won(need)+' 이상</b>'; return; }
+    if(amt>=need) out.innerHTML=detail+'<br>합산 기준 <b>'+won(need)+'</b> · 입력 <b>'+won(amt)+'</b> → <b style="color:#0a7a33">충족</b> (초과 '+won(amt-need)+')';
+    else out.innerHTML=detail+'<br>합산 기준 <b>'+won(need)+'</b> · 입력 <b>'+won(amt)+'</b> → <b style="color:#c00">미달</b> (부족 '+won(need-amt)+')';
   }
 </script>
 <script>fetch("https://abacus.jasoncameron.dev/hit/porscher7791-cons-gg/visits").then(r=>r.json()).then(d=>{document.getElementById("visit-count").textContent="방문자 수: "+Number(d.value).toLocaleString()+"명"}).catch(()=>{document.getElementById("visit-count").textContent=""})</script></body>
