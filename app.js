@@ -38,8 +38,9 @@
     const row = document.createElement('div');
     row.className = 'stay-row';
     row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px';
-    row.innerHTML = '<div class="form-field"><label class="form-label">집행정지 시작일</label><input class="form-input stay-start" type="date"></div>' +
-      '<div class="form-field"><label class="form-label">집행정지 종료일</label><input class="form-input stay-end" type="date"></div>';
+    row.innerHTML = '<div class="form-field"><label class="form-label">집행정지 결정일</label><input class="form-input stay-start" type="date"></div>' +
+      '<div class="form-field"><label class="form-label">결정일로부터 정지기간 (일)</label><input class="form-input stay-days" type="number" min="1" placeholder="예: 30"></div>' +
+      '<div class="form-field" style="grid-column:1/-1"><label class="form-label">효력 재개일 (재결일·판결일)</label><input class="form-input stay-resume" type="date"></div>';
     document.getElementById('stayRows').appendChild(row);
   }
   function calcSuspension() {
@@ -51,9 +52,16 @@
     if (!start || !end || end < start) { out.textContent = '원래 영업정지 시작일·종료일을 확인하세요.'; return; }
     const total = Math.round((end - start) / day) + 1;
     const stays = [];
+    const stayNotes = [];
     document.querySelectorAll('.stay-row').forEach(r => {
-      const a = parse(r.querySelector('.stay-start').value), b = parse(r.querySelector('.stay-end').value);
-      if (a && b && b >= a) stays.push([a, b]);
+      const a = parse(r.querySelector('.stay-start').value);
+      const resumeIn = parse(r.querySelector('.stay-resume').value);
+      const daysIn = parseInt(r.querySelector('.stay-days').value, 10);
+      if (!a) return;
+      let b = null;
+      if (resumeIn && resumeIn > a) { b = new Date(resumeIn.getTime() - day); }
+      else if (daysIn > 0) { b = new Date(a.getTime() + daysIn * day); stayNotes.push('결정일 ' + fmt(a) + '로부터 ' + daysIn + '일(초일불산입) → 효력 마지막 날 ' + fmt(b) + ', 재개 ' + fmt(new Date(b.getTime() + day))); }
+      if (b && b >= a) stays.push([a, b]);
     });
     if (!stays.length) { out.textContent = '집행정지 구간을 입력하세요.'; return; }
     stays.sort((x, y) => x[0] - y[0]);
@@ -63,8 +71,7 @@
       if (last && a <= new Date(last[1].getTime() + day)) { if (b > last[1]) last[1] = b; }
       else merged.push([a, b]);
     }
-    let resume = parse(document.getElementById('susResume').value);
-    if (!resume) resume = new Date(merged[merged.length - 1][1].getTime() + day);
+    const resume = new Date(merged[merged.length - 1][1].getTime() + day);
     // 재개일 전날까지, 집행정지 구간을 제외하고 실제 집행된 일수
     let executed = 0;
     const until = new Date(resume.getTime() - day);
@@ -80,7 +87,8 @@
     if (remaining <= 0) { out.innerHTML = '총 <b>' + total + '일</b> 중 이미 <b>' + executed + '일</b> 집행되어 남은 기간이 없습니다.'; return; }
     const newEnd = new Date(resume.getTime() + (remaining - 1) * day);
     out.innerHTML = '총 영업정지 <b>' + total + '일</b> · 이미 집행 <b>' + executed + '일</b> · 남은 기간 <b>' + remaining + '일</b><br>' +
-      '재개일 <b>' + fmt(resume) + '</b> → 종료일 <b>' + fmt(newEnd) + '</b>';
+      '효력 재개일 <b>' + fmt(resume) + '</b> → 종료일 <b>' + fmt(newEnd) + '</b>' +
+      (stayNotes.length ? '<br><span class="note-small">' + stayNotes.join('<br>') + '</span>' : '');
   }
   function fromPyeong() {
     const v = parseFloat(document.getElementById('pyeong').value);
