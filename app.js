@@ -245,15 +245,18 @@
       if (!data.items || !data.items.length) { out.innerHTML = '<div class="state-box empty">검색된 후보가 없습니다. 법인명 표기를 확인하세요.</div>'; return; }
       let html = '<div class="table-meta"><span>출처: ' + esc(data.source || '금융위원회 기업기본정보') + ' · 조회일시 ' + esc(new Date(data.checkedAt || Date.now()).toLocaleString('ko-KR')) + '</span></div>';
       html += '<p style="margin:6px 0;">동명 법인이 있을 수 있으니 대표자·주소를 확인하고 선택하세요.</p>';
-      for (const it of data.items) {
+      html += '<div id="corpList" style="max-height:520px;overflow-y:auto;padding-right:4px;">';
+      data.items.forEach((it, idx) => {
         const bzno = String(it.bzno || '').replace(/[^0-9]/g, '');
         const bznoFmt = bzno.length === 10 ? bzno.slice(0,3)+'-'+bzno.slice(3,5)+'-'+bzno.slice(5) : bzno;
-        html += '<div style="border:1px solid #d7e0ec;border-radius:10px;padding:12px;margin:8px 0;">' +
+        html += '<div class="corp-item" style="border:1px solid #d7e0ec;' + (idx >= 5 ? 'display:none;' : '') + 'border-radius:10px;padding:12px;margin:8px 0;">' +
           '<div style="font-weight:700;font-size:1rem;">' + esc(it.corpNm) + '</div>' +
           '<div style="color:#445;font-size:.9rem;margin-top:4px;line-height:1.5;">대표자 ' + esc(it.enpRprFnm || '-') + ' · 사업자 ' + esc(bznoFmt || '-') + '<br>법인 ' + esc(it.crno || '-') + (it.enpEstbDt ? ' · 설립 ' + esc(it.enpEstbDt) : '') + '<br>' + esc(it.enpBsadr || '') + '</div>' +
           (bzno.length === 10 ? '<button type="button" class="btn btn-primary btn-block" style="margin-top:10px;" onclick="pickCorp(\'' + bzno + '\')">이 업체 상태조회</button>' : '<div style="margin-top:8px;color:#c00;">사업자번호 없음</div>') +
           '</div>';
-      }
+      });
+      html += '</div>';
+      if (data.items.length > 5) html += '<button type="button" class="btn btn-outline btn-block" style="margin-top:10px;" onclick="document.querySelectorAll(\'.corp-item\').forEach(el=>el.style.display=\'\');this.remove();">후보 전체 보기 (' + data.items.length + '건)</button>';
       out.innerHTML = html;
     } catch (e) { out.innerHTML = '<div class="state-box error">응답없음</div>'; }
   }
