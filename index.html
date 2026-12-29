@@ -307,11 +307,26 @@ a{color:inherit;text-decoration:none}
 
   </div>
 
-
-
+    <article class="card card-tool">
+      <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 3</span><h2>영업정지 잔여기간 계산</h2></div></div>
+      <div class="card-body"><div class="tool-form">
+        <div class="form-field"><label class="form-label" for="susStart">원래 영업정지 시작일</label><input id="susStart" class="form-input" type="date"></div>
+        <div class="form-field"><label class="form-label" for="susEnd">원래 영업정지 종료일</label><input id="susEnd" class="form-input" type="date"></div>
+        <div id="stayRows">
+          <div class="stay-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="form-field"><label class="form-label">집행정지 시작일 (결정 효력일)</label><input class="form-input stay-start" type="date"></div>
+            <div class="form-field"><label class="form-label">집행정지 종료일 (효력 마지막 날)</label><input class="form-input stay-end" type="date"></div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-block" onclick="addStayRow()">집행정지 구간 추가</button>
+        <div class="form-field"><label class="form-label" for="susResume">집행 재개일</label><input id="susResume" class="form-input" type="date"></div>
+        <button type="button" class="btn btn-primary btn-block" onclick="calcSuspension()">계산하기</button>
+      </div><div class="result-box result" id="susResult">날짜를 입력하세요. 재개일을 비우면 마지막 집행정지 종료일 다음 날로 계산합니다.</div>
+      <p class="note-small">근거: 행정소송법 제23조·행정심판법 제30조 집행정지, 대법원 2022.2.11. 선고 2021두40720 판결(집행정지 중 제재기간 진행 정지, 효력 소멸 시 잔여기간 재진행). 결정 주문의 종기를 확인하세요. 시작·종료일 모두 산입해 계산합니다.</p></div>
+    </article>
 
   <article class="card card-tool" style="margin-top:16px">
-    <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 3</span><h2>과징금 계산 (직선보간법)</h2></div><span class="card-source">건설산업기본법 제82조 · 시행령 제80조 [별표 6]</span></div>
+    <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 4</span><h2>과징금 계산 (직선보간법)</h2></div><span class="card-source">건설산업기본법 제82조 · 시행령 제80조 [별표 6]</span></div>
     <div class="card-body">
       <div class="fine-step"><div class="fine-step-title">1. 위반행위 선택</div>
         <div style="display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:12px;margin-top:10px" class="fine-grid">
