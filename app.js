@@ -53,9 +53,9 @@
     const row = document.createElement('div');
     row.className = 'stay-row';
     row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px';
-    row.innerHTML = '<div class="form-field"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="date" max="9999-12-31"></div>' +
+    row.innerHTML = '<div class="form-field" style="grid-column:1/-1"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="date" max="9999-12-31"></div>' +
       '<div class="form-field"><label class="form-label">② 효력 종료일</label><input class="form-input stay-jaegyeol" type="date" max="9999-12-31"></div>' +
-      '<div class="form-field" style="grid-column:1/-1"><label class="form-label">② 또는 선고일로부터 일수</label><input class="form-input stay-days" type="number" min="1" placeholder="예: 30"></div>';
+      '<div class="form-field"><label class="form-label">② 또는 선고일로부터 일수</label><input class="form-input stay-days" type="number" min="1" placeholder="예: 30"></div>';
     document.getElementById('stayRows').appendChild(row); bindStayRow(row);
   }
   function calcSuspension() {
