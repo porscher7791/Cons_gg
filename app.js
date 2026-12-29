@@ -45,8 +45,8 @@
     const row = document.createElement('div');
     row.className = 'stay-row';
     row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px';
-    row.innerHTML = '<div class="form-field"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="text" inputmode="numeric" placeholder="yyyy-mm-dd" maxlength="10" autocomplete="off"></div>' +
-      '<div class="form-field"><label class="form-label">② 효력 종료일</label><input class="form-input stay-jaegyeol" type="text" inputmode="numeric" placeholder="yyyy-mm-dd" maxlength="10" autocomplete="off"></div>' +
+    row.innerHTML = '<div class="form-field"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="date" max="9999-12-31"></div>' +
+      '<div class="form-field"><label class="form-label">② 효력 종료일</label><input class="form-input stay-jaegyeol" type="date" max="9999-12-31"></div>' +
       '<div class="form-field" style="grid-column:1/-1"><label class="form-label">② 또는 선고일로부터 일수</label><input class="form-input stay-days" type="number" min="1" placeholder="예: 30"></div>';
     document.getElementById('stayRows').appendChild(row);
   }
@@ -774,13 +774,42 @@
     else out.innerHTML=detail+'<br>합산 기준 <b>'+won(need)+'</b> · 입력 <b>'+won(amt)+'</b> → <b style="color:#c00">미달</b> (부족 '+won(need-amt)+')';
   }
 
-// 날짜 입력 자동 포맷: 숫자만 입력하면 yyyy-mm-dd 로 자동 하이픈
-document.addEventListener('input',function(e){
-  var t=e.target;
-  if(!t||!t.matches||!t.matches('input[placeholder="yyyy-mm-dd"]'))return;
-  var d=t.value.replace(/[^0-9]/g,'').slice(0,8);
-  var out=d;
-  if(d.length>4)out=d.slice(0,4)+'-'+d.slice(4);
-  if(d.length>6)out=d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6);
-  t.value=out;
-});
+// 날짜 입력: 달력 선택(type=date) 유지 + 키보드 yyyy→mm→dd 자동 이동 보완
+// 브라우저 기본 동작 한계: type=date 내부 구간(연/월/일)은 JS로 직접 포커스할 수 없고,
+// Chrome/Edge는 기본적으로 연도를 6자리까지 받아 4자리 입력 후 월로 넘어가지 않는다.
+// max="9999-12-31"를 주면 연도가 4자리로 제한되어 4자리 입력 즉시 월 구간으로 자동 이동하고,
+// 월 2자리 입력 후 일 구간으로 이동하는 것은 기본 동작이다.
+(function(){
+  var isDate=function(t){return t&&t.matches&&t.matches('input[type="date"]');};
+  var ensureMax=function(t){if(isDate(t)&&!t.getAttribute('max'))t.setAttribute('max','9999-12-31');};
+  document.querySelectorAll('input[type="date"]').forEach(ensureMax);
+  // 동적으로 추가되는 구간 행 등, 나중에 생긴 날짜 칸도 입력 전에 max 보장
+  document.addEventListener('focusin',function(e){ensureMax(e.target);});
+  // 마우스로 새로 들어갈 때는 연도 구간부터 시작 (이미 포커스된 상태에서는 월/일 구간 클릭 편집 허용,
+  // 오른쪽 달력 아이콘 영역 클릭은 그대로 두어 달력이 열리게 함, 터치 기기는 기본 동작 유지)
+  document.addEventListener('mousedown',function(e){
+    var t=e.target;
+    if(!isDate(t)||document.activeElement===t)return;
+    if(window.matchMedia&&!window.matchMedia('(pointer:fine)').matches)return;
+    var r=t.getBoundingClientRect();
+    if(e.clientX>r.right-36)return; // 달력 아이콘
+    e.preventDefault();
+    t.focus();
+  });
+  // 붙여넣기: 20261229 / 2026-12-29 / 2026.12.29 등 숫자 8자리면 날짜로 설정
+  document.addEventListener('paste',function(e){
+    var t=e.target;
+    if(!isDate(t))return;
+    var text=(e.clipboardData&&e.clipboardData.getData('text'))||'';
+    var d=text.replace(/[^0-9]/g,'');
+    if(d.length!==8)return;
+    var v=d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6);
+    var dt=new Date(v+'T00:00:00');
+    if(isNaN(dt)||dt.getFullYear()!=+d.slice(0,4)||dt.getMonth()+1!=+d.slice(4,6)||dt.getDate()!=+d.slice(6))return;
+    e.preventDefault();
+    ensureMax(t);
+    t.value=v;
+    t.dispatchEvent(new Event('input',{bubbles:true}));
+    t.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+})();
