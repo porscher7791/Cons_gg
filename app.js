@@ -45,8 +45,8 @@
     const row = document.createElement('div');
     row.className = 'stay-row';
     row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px';
-    row.innerHTML = '<div class="form-field"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="date"></div>' +
-      '<div class="form-field"><label class="form-label">② 효력 종료일</label><input class="form-input stay-jaegyeol" type="date"></div>' +
+    row.innerHTML = '<div class="form-field"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="text" inputmode="numeric" placeholder="yyyy-mm-dd" maxlength="10" autocomplete="off"></div>' +
+      '<div class="form-field"><label class="form-label">② 효력 종료일</label><input class="form-input stay-jaegyeol" type="text" inputmode="numeric" placeholder="yyyy-mm-dd" maxlength="10" autocomplete="off"></div>' +
       '<div class="form-field" style="grid-column:1/-1"><label class="form-label">② 또는 선고일로부터 일수</label><input class="form-input stay-days" type="number" min="1" placeholder="예: 30"></div>';
     document.getElementById('stayRows').appendChild(row);
   }
@@ -773,3 +773,14 @@
     if(amt>=need) out.innerHTML=detail+'<br>합산 기준 <b>'+won(need)+'</b> · 입력 <b>'+won(amt)+'</b> → <b style="color:#0a7a33">충족</b> (초과 '+won(amt-need)+')';
     else out.innerHTML=detail+'<br>합산 기준 <b>'+won(need)+'</b> · 입력 <b>'+won(amt)+'</b> → <b style="color:#c00">미달</b> (부족 '+won(need-amt)+')';
   }
+
+// 날짜 입력 자동 포맷: 숫자만 입력하면 yyyy-mm-dd 로 자동 하이픈
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(!t||!t.matches||!t.matches('input[placeholder="yyyy-mm-dd"]'))return;
+  var d=t.value.replace(/[^0-9]/g,'').slice(0,8);
+  var out=d;
+  if(d.length>4)out=d.slice(0,4)+'-'+d.slice(4);
+  if(d.length>6)out=d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6);
+  t.value=out;
+});
