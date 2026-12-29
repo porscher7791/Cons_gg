@@ -61,7 +61,7 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:0 18px 30px
 <div class="drop" id="drop" tabindex="0" role="button" aria-label="이미지 선택">
 <b>재무제표 이미지 올리기</b> — 클릭해 파일 선택, 여기로 끌어다 놓기, 또는 화면에서 Ctrl+V 붙여넣기
 <small>이미지는 서버로 전송·저장되지 않습니다. 글자 인식(OCR)은 이 브라우저 안에서만 실행됩니다. 업체명·사업자번호는 가리고 금액 부분만 올리세요.</small>
-<div id="ocrStatus"></div>
+<div id="ocrStatus">인식 준비 중…</div>
 </div>
 <input id="imgFile" type="file" accept="image/*" hidden>
 <textarea id="paste" spellcheck="false" placeholder="예)
@@ -253,24 +253,45 @@ function preprocess(file){return new Promise(function(resolve){
  };
  im.onerror=function(){resolve(file)};im.src=url;
 })}
-async function runOcr(file){
- var worker=null;
- if(!file.type||file.type.indexOf('image/')!==0){ocrEl.textContent='이미지 파일만 올릴 수 있습니다.';return}
- if(typeof Tesseract==='undefined'){ocrEl.textContent='OCR 기능을 불러오지 못했습니다. 인터넷 연결을 확인하세요.';return}
- ocrEl.textContent='글자 인식 중입니다… 처음에는 한국어 인식 자료를 내려받아 시간이 걸릴 수 있습니다.';
- try{
-  var img=await preprocess(file);
-  var worker=await Tesseract.createWorker('kor+eng');
-  await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
-  var res=await worker.recognize(img,{logger:function(m){
-   if(m.status==='recognizing text')ocrEl.textContent='글자 인식 중입니다… '+Math.round((m.progress||0)*100)+'%';
+var ocrWorkerPromise=null,ocrReady=false,ocrBusy=false;
+function initOcr(){
+ if(ocrWorkerPromise)return ocrWorkerPromise;
+ if(typeof Tesseract==='undefined'){ocrEl.textContent='인식 준비 실패. OCR 기능을 불러오지 못했습니다. 인터넷 연결을 확인하세요.';return Promise.reject(new Error('Tesseract unavailable'))}
+ ocrEl.textContent='인식 준비 중… 한국어 인식 자료를 미리 받는 중입니다.';
+ ocrWorkerPromise=(async function(){
+  var worker=await Tesseract.createWorker('kor+eng',1,{logger:function(m){
+   if(m.status==='recognizing text'){if(ocrBusy)ocrEl.textContent='글자 인식 중입니다… '+Math.round((m.progress||0)*100)+'%'}
+   else if(!ocrReady)ocrEl.textContent='인식 준비 중… 한국어 인식 자료를 미리 받는 중입니다.'+(m.progress?' '+Math.round(m.progress*100)+'%':'');
   }});
+  await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+  ocrReady=true;
+  if(!ocrBusy)ocrEl.textContent='인식 준비 완료. 이미지를 올리면 바로 읽습니다.';
+  return worker;
+ })().catch(function(err){
+  ocrWorkerPromise=null;ocrReady=false;
+  if(!ocrBusy)ocrEl.textContent='인식 준비 실패. 이미지를 올릴 때 다시 시도합니다.';
+  throw err;
+ });
+ return ocrWorkerPromise;
+}
+setTimeout(function(){initOcr().catch(function(){})},100);
+async function runOcr(file){
+ if(!file.type||file.type.indexOf('image/')!==0){ocrEl.textContent='이미지 파일만 올릴 수 있습니다.';return}
+ if(ocrBusy){ocrEl.textContent='이미 글자 인식 중입니다. 잠시만 기다려주세요.';return}
+ ocrBusy=true;
+ try{
+  if(!ocrReady)ocrEl.textContent='인식 준비 중… 준비가 끝나면 바로 읽습니다.';
+  var worker=await initOcr();
+  ocrEl.textContent='글자 인식 중입니다…';
+  var img=await preprocess(file);
+  var res=await worker.recognize(img);
   var text=(res.data.text||'').trim();
   if(!text){ocrEl.textContent='읽힌 글자가 없습니다. 더 선명한 이미지로 다시 시도하세요.';return}
   document.getElementById('paste').value=text;
   parsePaste();
   ocrEl.textContent='인식 완료. 아래 항목과 금액이 맞는지 꼭 확인하세요. 틀린 숫자는 표에서 고칠 수 있습니다.';
- }catch(err){ocrEl.textContent='인식에 실패했습니다. 다른 이미지로 다시 시도하세요.'}
+ }catch(err){ocrEl.textContent='인식에 실패했습니다. 인터넷 연결을 확인하고 다른 이미지로 다시 시도하세요.'}
+ finally{ocrBusy=false}
 }
 document.getElementById('need').addEventListener('input',calc);
 document.getElementById('unit').addEventListener('change',function(){if(document.getElementById('paste').value.trim())parsePaste()});
