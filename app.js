@@ -617,10 +617,15 @@
   }
   (function(){
     document.getElementById('fineRestrict').innerHTML = FINE_RESTRICT.map((t, i) =>
-      '<div class="form-field" style="margin-top:8px"><label class="form-label" for="fineR' + i + '">' + esc(t) + '</label>' +
-      '<select id="fineR' + i + '" class="form-select" onchange="calcFine()"><option value="unknown">미확인</option><option value="no">미해당</option><option value="yes">해당</option></select></div>').join('');
+      '<div class="form-field" style="margin-top:12px"><label class="form-label">' + esc(t) + '</label>' +
+      '<select id="fineR' + i + '" style="display:none"><option value="unknown">미확인</option><option value="no">미해당</option><option value="yes">해당</option></select>' +
+      '<div class="fine-toggle" id="fineT' + i + '">' +
+      '<button type="button" data-v="yes" onclick="setFineR(' + i + ',\'yes\')">해당</button>' +
+      '<button type="button" data-v="no" onclick="setFineR(' + i + ',\'no\')">미해당</button>' +
+      '<button type="button" data-v="unknown" class="on-unknown" onclick="setFineR(' + i + ',\'unknown\')">미확인</button></div></div>').join('');
     buildFineTypes();
   })();
+  function setFineR(i, v) { document.getElementById('fineR' + i).value = v; document.querySelectorAll('#fineT' + i + ' button').forEach(b => b.className = b.dataset.v === v ? 'on-' + v : ''); calcFine(); }
   function calcFine() {
     const ver = document.getElementById('fineVersion').value;
     const d = fineData[Number(document.getElementById('fineType').value)] || fineData[0];
