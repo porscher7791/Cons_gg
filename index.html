@@ -282,8 +282,8 @@ a{color:inherit;text-decoration:none}
   <article class="card card-tool">
       <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 1</span><h2>기간 계산</h2></div></div>
       <div class="card-body"><div class="tool-form">
-        <div class="form-field"><label class="form-label" for="startDate">시작일</label><input id="startDate" class="form-input" type="date"></div>
-        <div class="form-field"><label class="form-label" for="endDate">종료일</label><input id="endDate" class="form-input" type="date"></div>
+        <div class="form-field"><label class="form-label" for="startDate">시작일</label><input id="startDate" class="form-input" type="text" inputmode="numeric" placeholder="yyyy-mm-dd" maxlength="10" autocomplete="off"></div>
+        <div class="form-field"><label class="form-label" for="endDate">종료일</label><input id="endDate" class="form-input" type="text" inputmode="numeric" placeholder="yyyy-mm-dd" maxlength="10" autocomplete="off"></div>
         <div class="radio-group">
           <label class="radio-item"><input type="radio" name="firstDay" value="exclude" checked>초일 불산입</label>
           <label class="radio-item"><input type="radio" name="firstDay" value="include">초일 산입</label>
@@ -295,7 +295,7 @@ a{color:inherit;text-decoration:none}
     <article class="card card-tool">
       <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 2</span><h2>날짜 더하기·빼기</h2></div></div>
       <div class="card-body"><div class="tool-form">
-        <div class="form-field"><label class="form-label" for="baseDate">기준일</label><input id="baseDate" class="form-input" type="date"></div>
+        <div class="form-field"><label class="form-label" for="baseDate">기준일</label><input id="baseDate" class="form-input" type="text" inputmode="numeric" placeholder="yyyy-mm-dd" maxlength="10" autocomplete="off"></div>
         <div class="form-field"><label class="form-label" for="days">일수 (빼려면 음수)</label><input id="days" class="form-input" type="number" value="50"></div>
         <div class="radio-group">
           <label class="radio-item"><input type="radio" name="firstDayAdd" value="exclude" checked>초일 불산입</label>
@@ -308,12 +308,12 @@ a{color:inherit;text-decoration:none}
     <article class="card card-tool">
       <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 3</span><h2>영업정지 잔여기간 계산</h2></div></div>
       <div class="card-body"><div class="tool-form">
-        <div class="form-field"><label class="form-label" for="susStart">원래 영업정지 시작일</label><input id="susStart" class="form-input" type="date"></div>
-        <div class="form-field"><label class="form-label" for="susEnd">원래 영업정지 종료일</label><input id="susEnd" class="form-input" type="date"></div>
+        <div class="form-field"><label class="form-label" for="susStart">원래 영업정지 시작일</label><input id="susStart" class="form-input" type="text" inputmode="numeric" placeholder="yyyy-mm-dd" maxlength="10" autocomplete="off"></div>
+        <div class="form-field"><label class="form-label" for="susEnd">원래 영업정지 종료일</label><input id="susEnd" class="form-input" type="text" inputmode="numeric" placeholder="yyyy-mm-dd" maxlength="10" autocomplete="off"></div>
         <div id="stayRows">
           <div class="stay-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <div class="form-field"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="date"></div>
-            <div class="form-field"><label class="form-label">② 효력 종료일</label><input class="form-input stay-jaegyeol" type="date"></div>
+            <div class="form-field"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="text" inputmode="numeric" placeholder="yyyy-mm-dd" maxlength="10" autocomplete="off"></div>
+            <div class="form-field"><label class="form-label">② 효력 종료일</label><input class="form-input stay-jaegyeol" type="text" inputmode="numeric" placeholder="yyyy-mm-dd" maxlength="10" autocomplete="off"></div>
             <div class="form-field" style="grid-column:1/-1"><label class="form-label">② 또는 선고일로부터 일수</label><input class="form-input stay-days" type="number" min="1" placeholder="예: 30"></div>
           </div>
         </div>
