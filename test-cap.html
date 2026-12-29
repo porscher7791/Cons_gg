@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>자본금 붙여넣기 산정 테스트 | 건설업 실태조사 업무도구</title>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+:root{--blue:#004ea2;--dark:#003a7a;--light:#e8f0fa;--border:#bfd4ee;--orange:#f26522;--bg:#f4f6f9;--text:#1f2937;--sub:#4b5563;--muted:#6b7280;--line:#e5e7eb;--red:#c00;--green:#0a7a33}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+.top{height:4px;background:linear-gradient(90deg,var(--blue) 0 80%,var(--orange) 80%)}
+header{background:linear-gradient(135deg,var(--dark),var(--blue));color:#fff;padding:22px 0}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+.badge{display:inline-block;background:var(--orange);color:#fff;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:999px;margin-bottom:8px}
+h1{font-size:1.55rem;letter-spacing:-.02em}header p{color:#dbeafe;font-size:.92rem;margin-top:5px}
+main{padding:24px 0 48px;display:grid;gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:12px;box-shadow:0 2px 6px rgba(0,58,122,.06);overflow:hidden}
+.card-h{padding:14px 18px;border-bottom:1px solid var(--line);background:#fbfcfe;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.card-h h2{font-size:1.05rem}.card-b{padding:16px 18px 18px}
+.note{font-size:.86rem;color:var(--sub);margin-bottom:12px}.note b{color:var(--dark)}
+textarea{width:100%;min-height:230px;resize:vertical;border:1px solid #d1d5db;border-radius:8px;padding:13px;font:400 .92rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--text)}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,78,162,.15)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px}
+.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:.82rem;font-weight:600;color:var(--sub)}
+input,select{height:42px;border:1px solid #d1d5db;border-radius:6px;padding:0 11px;font:inherit;background:#fff}
+.btn{height:42px;padding:0 18px;border:0;border-radius:6px;background:var(--blue);color:#fff;font:600 .92rem inherit;cursor:pointer}
+.btn:hover{background:var(--dark)}.btn.sub{background:#fff;color:var(--sub);border:1px solid #d1d5db}.btn.orange{background:var(--orange)}
+.spacer{flex:1}.hint{font-size:.8rem;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:var(--light);color:var(--dark);text-align:left;white-space:nowrap}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td input[type=text]{height:36px;width:170px;text-align:right}td select{height:36px}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.74rem;font-weight:700;background:var(--light);color:var(--dark)}
+.tag.bad{background:#fff1eb;color:#b8420c}.tag.ok{background:#e6f4ea;color:var(--green)}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.box{border:1px solid var(--border);background:#f8fbff;border-radius:10px;padding:14px}.box small{display:block;color:var(--sub);font-weight:600;margin-bottom:4px}
+.box strong{font-size:1.18rem;color:var(--dark);font-variant-numeric:tabular-nums}.box.final{border-color:var(--blue);background:var(--light)}
+.box.final strong{font-size:1.35rem}.pass{color:var(--green)!important}.fail{color:var(--red)!important}
+.warn{color:var(--red);font-weight:700;font-size:.88rem;margin-top:12px}
+details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:11px 13px;background:#fbfcfe}
+summary{cursor:pointer;font-weight:700;color:var(--dark);font-size:.9rem}
+pre{white-space:pre-wrap;font-size:.82rem;color:var(--sub);margin-top:9px}
+.empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed #cbd5e1;border-radius:8px;background:#f9fafb}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:0 18px 30px}
+@media(max-width:720px){.table-wrap{overflow:auto}table{min-width:760px}td input[type=text]{width:145px}.row>*{flex:1}.btn{width:100%}}
+</style>
+</head>
+<body>
+<div class="top"></div>
+<header><div class="wrap">
+<span class="badge">테스트 페이지</span>
+<h1>자본금 붙여넣기 산정</h1>
+<p>재무제표·기업진단 항목을 붙여넣으면 숫자를 읽어 실질자본금을 계산하는 시연입니다.</p>
+</div></header>
+
+<main class="wrap">
+<section class="card">
+<div class="card-h"><h2>1. 항목 붙여넣기</h2><span class="hint">엑셀 복사(탭 구분)·PDF 텍스트·직접 입력 모두 가능</span></div>
+<div class="card-b">
+<p class="note">한 줄에 <b>항목명 + 금액</b>이 오게 붙여넣으세요. 쉼표, 괄호 음수 <b>(1,000)</b>, <b>△1,000</b>도 읽습니다. 금액이 여러 열이면 <b>첫 번째 금액</b>을 사용합니다.</p>
+<textarea id="paste" spellcheck="false" placeholder="예)
+자산총계	1,250,000,000
+부채총계	820,000,000
+자본총계	430,000,000
+가지급금	45,000,000
+주주·임원·종업원 단기채권	30,000,000
+겸업자본	100,000,000"></textarea>
+<div class="row">
+<div class="field"><label for="unit">붙여넣은 금액 단위</label>
+<select id="unit"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select></div>
+<div class="field"><label for="need">기준자본금 (원)</label>
+<input id="need" type="text" inputmode="numeric" value="150,000,000"></div>
+<div class="spacer"></div>
+<button class="btn sub" type="button" onclick="loadSample(1)">재무제표 예시</button>
+<button class="btn sub" type="button" onclick="loadSample(2)">기업진단 예시</button>
+<button class="btn orange" type="button" onclick="parsePaste()">붙여넣은 내용 읽기</button>
+</div>
+<p class="hint" style="margin-top:9px">※ “(단위: 천원)” 같은 단위 표기가 있으면 자동으로 단위를 맞춥니다. 운영페이지 조회 5의 업종별 기준과 연결하는 것은 다음 단계입니다.</p>
+</div>
+</section>
+
+<section class="card">
+<div class="card-h"><h2>2. 읽은 항목 확인</h2><span class="hint">분류·금액·차감 여부를 고치면 아래 결과가 바로 바뀝니다</span></div>
+<div class="card-b">
+<div id="items"><div class="empty">아직 읽은 항목이 없습니다. 위에서 예시를 눌러보세요.</div></div>
+<details id="unparsedBox" hidden><summary>읽지 못한 줄 보기</summary><pre id="unparsed"></pre></details>
+</div>
+</section>
+
+<section class="card">
+<div class="card-h"><h2>3. 실질자본금 산정 결과</h2><span class="hint">시연용 계산</span></div>
+<div class="card-b">
+<div class="summary">
+<div class="box"><small>총자산</small><strong id="sumAsset">-</strong></div>
+<div class="box"><small>총부채</small><strong id="sumDebt">-</strong></div>
+<div class="box"><small>장부상 자본 (자산−부채)</small><strong id="sumBook">-</strong></div>
+<div class="box"><small>부실자산 차감</small><strong id="sumBad">-</strong></div>
+<div class="box"><small>겸업자본 차감</small><strong id="sumOther">-</strong></div>
+<div class="box final"><small>실질자본금</small><strong id="sumReal">-</strong></div>
+</div>
+<div id="judge" class="note" style="margin:14px 0 0">항목을 읽으면 기준자본금 충족 여부가 표시됩니다.</div>
+<p class="warn">※ 부실자산 해당 여부는 기업진단요령과 증빙에 따라 달라집니다. 이 페이지는 붙여넣기 방식 시연이며, 자동 분류 결과를 그대로 처분 근거로 쓰면 안 됩니다.</p>
+</div>
+</section>
+</main>
+<footer>경기도청 건설업조사팀 · 내부 업무용 도구 페이지. 공식 서비스가 아닙니다.</footer>
+
+<script>
+var rows=[];
+var BAD_WORDS=['가지급금','가수금','주주임원종업원단기채권','주주·임원·종업원단기채권','관계회사대여금','특수관계자대여금','장기대여금','단기대여금','대여금','선급비용','미수수익','회수불능','부실자산','불량재고','체화재고','영업권','개발비','이연법인세자산'];
+var SAMPLES=[
+'(단위: 원)\n자산총계\t1,250,000,000\n유동자산\t780,000,000\n비유동자산\t470,000,000\n부채총계\t820,000,000\n유동부채\t510,000,000\n비유동부채\t310,000,000\n자본총계\t430,000,000\n자본금\t300,000,000\n가지급금\t45,000,000\n주주·임원·종업원 단기채권\t30,000,000\n선급비용\t8,000,000\n겸업자본\t100,000,000',
+'기업진단보고서 요약\n총자산 2,480,000천원\n총부채 1,930,000천원\n실질자산 2,310,000천원\n부실자산 170,000천원\n가지급금 90,000천원\n관계회사 대여금 55,000천원\n미수수익 25,000천원\n겸업자본 150,000천원\n실질자본금 230,000천원'
+];
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
+function norm(s){return String(s).replace(/[\s·ㆍ・\-_()（）\[\]]/g,'')}
+function classify(label){
+ var n=norm(label);
+ if(/겸업자본|타업종자본|다른법령/.test(n))return'other';
+ if(n==='부실자산')return'badTotal';
+ if(/실질자산|실질부채|실질자본금/.test(n))return'etc';
+ if(/자산총계|총자산|자산합계/.test(n))return'asset';
+ if(/부채총계|총부채|부채합계/.test(n))return'debt';
+ if(/자본총계|총자본|자본합계|자본금/.test(n))return'capital';
+ if(BAD_WORDS.some(function(w){return n.indexOf(norm(w))>=0}))return'bad';
+ if(/유동자산|비유동자산|현금|예금|매출채권|재고자산|유형자산|무형자산|투자자산|선급금|미수금/.test(n))return'assetPart';
+ if(/유동부채|비유동부채|매입채무|차입금|미지급금|선수금|예수금/.test(n))return'debtPart';
+ return'etc';
+}
+function kindName(k){return{asset:'총자산',debt:'총부채',capital:'자본(참고)',bad:'부실자산 후보',badTotal:'부실자산 합계(참고)',other:'겸업자본',assetPart:'자산 세부',debtPart:'부채 세부',etc:'기타'}[k]}
+function parseAmount(line){
+ var m=line.match(/\(?\s*[△▲-]?\s*\d[\d,]*\s*\)?\s*(억원|백만원|천원|만원|원)?/g);
+ if(!m)return null;
+ for(var i=0;i<m.length;i++){
+   var raw=m[i].trim();
+   if(!/\d/.test(raw))continue;
+   var neg=/^\(|△|▲|^-/.test(raw);
+   var unit=1;
+   if(/억원$/.test(raw))unit=100000000;else if(/백만원$/.test(raw))unit=1000000;
+   else if(/만원$/.test(raw))unit=10000;else if(/천원$/.test(raw))unit=1000;
+   var num=Number(raw.replace(/[^\d]/g,''));
+   if(!num&&num!==0)continue;
+   return{value:(neg?-num:num)*unit,raw:raw,hasUnit:unit!==1,index:line.indexOf(m[i])};
+ }
+ return null;
+}
+function detectUnit(text){
+ if(/단위\s*[:：]?\s*백만원|\(백만원\)/.test(text))return 1000000;
+ if(/단위\s*[:：]?\s*천원|\(천원\)/.test(text))return 1000;
+ if(/단위\s*[:：]?\s*원|\(원\)/.test(text))return 1;
+ return null;
+}
+function parsePaste(){
+ var text=document.getElementById('paste').value;
+ var du=detectUnit(text);
+ if(du)document.getElementById('unit').value=String(du);
+ var baseUnit=Number(document.getElementById('unit').value);
+ rows=[];var badLines=[];
+ text.split(/\r?\n/).forEach(function(line){
+   var t=line.trim();if(!t)return;
+   if(/단위\s*[:：]/.test(t)&&!/자산|부채|자본/.test(t))return;
+   var a=parseAmount(t);
+   if(!a){badLines.push(t);return}
+   var label=t.slice(0,a.index).replace(/[\t:：|]+$/,'').trim();
+   label=label.replace(/^[0-9]+[.)]\s*/,'').replace(/^[-·•]\s*/,'');
+   if(!label){badLines.push(t);return}
+   var kind=classify(label);
+   rows.push({label:label,amount:a.value*(a.hasUnit?1:baseUnit),kind:kind,deduct:kind==='bad'||kind==='other'});
+ });
+ renderRows();
+ var box=document.getElementById('unparsedBox');
+ box.hidden=!badLines.length;
+ document.getElementById('unparsed').textContent=badLines.join('\n');
+ calc();
+}
+function renderRows(){
+ var el=document.getElementById('items');
+ if(!rows.length){el.innerHTML='<div class="empty">읽을 수 있는 항목이 없습니다. 항목명과 금액이 한 줄에 있는지 확인하세요.</div>';return}
+ var opts=['asset','debt','capital','bad','badTotal','other','assetPart','debtPart','etc'];
+ var html='<div class="table-wrap"><table><thead><tr><th>항목명</th><th>분류</th><th class="num">금액 (원)</th><th>차감</th><th>표시</th></tr></thead><tbody>';
+ rows.forEach(function(r,i){
+   html+='<tr><td>'+esc(r.label)+'</td><td><select onchange="setKind('+i+',this.value)">'+
+     opts.map(function(k){return'<option value="'+k+'"'+(r.kind===k?' selected':'')+'>'+kindName(k)+'</option>'}).join('')+
+     '</select></td><td class="num"><input type="text" inputmode="numeric" value="'+Math.round(r.amount).toLocaleString('ko-KR')+'" onchange="setAmount('+i+',this.value)"></td>'+
+     '<td><input type="checkbox" '+(r.deduct?'checked':'')+' onchange="setDeduct('+i+',this.checked)" aria-label="차감"></td>'+
+     '<td><span class="tag '+(r.kind==='bad'?'bad':r.kind==='asset'||r.kind==='debt'?'ok':'')+'">'+kindName(r.kind)+'</span></td></tr>';
+ });
+ el.innerHTML=html+'</tbody></table></div>';
+}
+function setKind(i,v){rows[i].kind=v;rows[i].deduct=(v==='bad'||v==='other');renderRows();calc()}
+function setAmount(i,v){var neg=/^-|\(/.test(v.trim());rows[i].amount=(neg?-1:1)*Number(v.replace(/[^\d]/g,'')||0);renderRows();calc()}
+function setDeduct(i,v){rows[i].deduct=v;calc()}
+function first(kind){var r=rows.find(function(x){return x.kind===kind});return r?r.amount:null}
+function sumDeduct(kind){return rows.filter(function(x){return x.kind===kind&&x.deduct}).reduce(function(s,x){return s+x.amount},0)}
+function calc(){
+ var asset=first('asset'),debt=first('debt');
+ var bad=sumDeduct('bad');if(!bad){var bt=first('badTotal');bad=bt===null?0:bt}var other=sumDeduct('other');
+ var set=function(id,v){document.getElementById(id).textContent=v===null?'-':won(v)};
+ set('sumAsset',asset);set('sumDebt',debt);set('sumBad',rows.length?bad:null);set('sumOther',rows.length?other:null);
+ var judge=document.getElementById('judge');
+ if(asset===null||debt===null){
+   set('sumBook',null);set('sumReal',null);
+   judge.innerHTML=rows.length?'총자산과 총부채 항목이 있어야 산정할 수 있습니다. 위 표에서 분류를 <b>총자산</b>·<b>총부채</b>로 지정하세요.':'항목을 읽으면 기준자본금 충족 여부가 표시됩니다.';
+   return;
+ }
+ var book=asset-debt,real=book-bad-other;
+ set('sumBook',book);set('sumReal',real);
+ var needEl=document.getElementById('need');
+ var raw=needEl.value.replace(/[^\d]/g,'');
+ needEl.value=raw?Number(raw).toLocaleString('ko-KR'):'';
+ var need=Number(raw||0);
+ var cap=first('capital');
+ var capNote=cap===null?'':' 장부상 자본 항목은 '+won(cap)+'로 읽혔고, 자산−부채와 '+(Math.abs(cap-book)<1?'일치합니다.':'<b style="color:#c00">'+won(Math.abs(cap-book))+' 차이</b>가 있어 확인이 필요합니다.');
+ if(!need){judge.innerHTML='실질자본금은 <b>'+won(real)+'</b>입니다.'+capNote;return}
+ judge.innerHTML='기준자본금 <b>'+won(need)+'</b> 대비 실질자본금 <b>'+won(real)+'</b> → '+
+   (real>=need?'<b class="pass">충족</b> (초과 '+won(real-need)+')':'<b class="fail">미달</b> (부족 '+won(need-real)+')')+capNote;
+}
+function loadSample(i){
+ document.getElementById('paste').value=SAMPLES[i-1];
+ document.getElementById('unit').value='1';
+ parsePaste();
+}
+document.getElementById('need').addEventListener('input',calc);
+document.getElementById('unit').addEventListener('change',function(){if(document.getElementById('paste').value.trim())parsePaste()});
+</script>
+</body>
+</html>
