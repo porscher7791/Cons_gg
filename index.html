@@ -249,7 +249,6 @@ a{color:inherit;text-decoration:none}
     <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 5</span><h2>자본금 기준 판정</h2></div><span class="card-source">건설산업기본법 시행령 [별표 2]</span></div>
     <div class="card-body">
       <div class="form-label">보유 업종 (여러 개 선택 가능)</div>
-      <label class="fine-check" style="margin-bottom:10px"><input type="checkbox" id="capHalf" onchange="calcCap()"> 최소기준 업종 1개 자본금 1/2 감경 적용</label>
       <div id="capBizList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin:8px 0 14px"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px" class="fine-grid">
         <div class="form-field"><label class="form-label" for="capType">구분</label><select id="capType" class="form-select" onchange="calcCap()"><option value="corp">법인</option><option value="indiv">개인</option></select></div>
@@ -679,9 +678,9 @@ a{color:inherit;text-decoration:none}
     const indiv=document.getElementById('capType').value==='indiv';
     const picked=[...document.querySelectorAll('.cap-biz:checked')].map(el=>CAP[+el.value]);
     let need=picked.reduce((sum,c)=>sum+(indiv?c[2]:c[1]),0);
-    const halfOn=document.getElementById('capHalf').checked;
-    const minNeed=picked.length?Math.min(...picked.map(c=>indiv?c[2]:c[1]).filter(v=>v>0)):0;
-    const halfAmt=(halfOn&&minNeed)?minNeed/2:0;
+    const vals=picked.map(c=>indiv?c[2]:c[1]).filter(v=>v>0);
+    const minNeed=vals.length?Math.min(...vals):0;
+    const halfAmt=(picked.length>=2&&minNeed)?minNeed/2:0;
     need-=halfAmt;
     const amtEl=document.getElementById('capAmt');
     const raw=amtEl.value.replace(/[^0-9]/g,'');
