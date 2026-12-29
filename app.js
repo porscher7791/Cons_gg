@@ -40,7 +40,7 @@
     row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px';
     row.innerHTML = '<div class="form-field"><label class="form-label">집행정지 결정일</label><input class="form-input stay-start" type="date"></div>' +
       '<div class="form-field"><label class="form-label">결정일로부터 정지기간 (일)</label><input class="form-input stay-days" type="number" min="1" placeholder="예: 30"></div>' +
-      '<div class="form-field" style="grid-column:1/-1"><label class="form-label">효력 재개일 (재결일·판결일)</label><input class="form-input stay-resume" type="date"></div>';
+      '<div class="form-field" style="grid-column:1/-1"><label class="form-label">재결일·판결일 (효력 종료일)</label><input class="form-input stay-jaegyeol" type="date"></div>';
     document.getElementById('stayRows').appendChild(row);
   }
   function calcSuspension() {
@@ -55,11 +55,11 @@
     const stayNotes = [];
     document.querySelectorAll('.stay-row').forEach(r => {
       const a = parse(r.querySelector('.stay-start').value);
-      const resumeIn = parse(r.querySelector('.stay-resume').value);
+      const jaegyeol = parse(r.querySelector('.stay-jaegyeol').value);
       const daysIn = parseInt(r.querySelector('.stay-days').value, 10);
       if (!a) return;
       let b = null;
-      if (resumeIn && resumeIn > a) { b = new Date(resumeIn.getTime() - day); }
+      if (jaegyeol && jaegyeol >= a) { b = jaegyeol; stayNotes.push('재결일 ' + fmt(b) + ' 효력 종료 → 재개 ' + fmt(new Date(b.getTime() + day))); }
       else if (daysIn > 0) { b = new Date(a.getTime() + daysIn * day); stayNotes.push('결정일 ' + fmt(a) + '로부터 ' + daysIn + '일(초일불산입) → 효력 마지막 날 ' + fmt(b) + ', 재개 ' + fmt(new Date(b.getTime() + day))); }
       if (b && b >= a) stays.push([a, b]);
     });
