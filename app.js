@@ -48,7 +48,7 @@
     row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px';
     row.innerHTML = '<div class="form-field" style="grid-column:1/-1"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="date" max="9999-12-31"></div>' +
       '<div class="form-field"><label class="form-label">② 재결일·선고일</label><input class="form-input stay-jaegyeol" type="date" max="9999-12-31"></div>' +
-       '<div class="form-field"><label class="form-label">③ 재개까지 일수</label><input class="form-input stay-days" type="number" min="0" value="30"></div>';
+       '<div class="form-field"><label class="form-label">③ 재개까지 일수</label><input class="form-input stay-days" type="number" min="0" placeholder="예: 30"></div>';
     document.getElementById('stayRows').appendChild(row);
   }
   function calcSuspension() {
