@@ -130,7 +130,7 @@ a{color:inherit;text-decoration:none}
   .fine-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
   .check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin:8px 0}
   .note-small{font-size:13px;color:var(--muted,#666);line-height:1.6}
-.fine-step{border:1px solid #d7e0ec;border-radius:12px;padding:14px;margin-top:12px}
+.fine-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:768px){.fine-cols{grid-template-columns:1fr}}.fine-toggle{display:flex;gap:6px;margin-top:6px}.fine-toggle button{flex:1;padding:8px;border:1px solid #c9d6e8;border-radius:8px;background:#fff;cursor:pointer;font-weight:600}.fine-toggle button.on-yes{background:#d32f2f;color:#fff;border-color:#d32f2f}.fine-toggle button.on-no{background:#004ea2;color:#fff;border-color:#004ea2}.fine-toggle button.on-unknown{background:#eef2f8;color:#445}.fine-step{border:1px solid #d7e0ec;border-radius:12px;padding:14px;margin-top:12px}
 .fine-step>summary,.fine-step-title{font-weight:700;cursor:pointer;list-style:none}
 .fine-step>summary::-webkit-details-marker{display:none}
 .fine-step>summary::after{content:" 펼치기 ▾";color:#004ea2;font-size:.85em;font-weight:600}
@@ -314,15 +314,15 @@ a{color:inherit;text-decoration:none}
           <div class="form-field" style="margin-top:12px"><label class="form-label" for="fineAmt">도급·하도급·재하도급 금액 (원)</label><input id="fineAmt" class="form-input text-right" type="text" inputmode="numeric" placeholder="예: 341,000,000" oninput="calcFine()"></div>
         </div>
         <details class="fine-step" style="margin-top:0"><summary>2. 감경·가중 사유</summary>
-          <div class="form-label" style="margin-top:10px">감경 사유 (각 2천만원, 영업정지 1개월 해당 시 1천만원 · 합계 기본액 1/2 범위)</div>
+          <div class="fine-cols"><div><div class="form-label" style="margin-top:10px;color:#004ea2">감경 사유 (각 2천만원, 영업정지 1개월 해당 시 1천만원 · 합계 기본액 1/2 범위)</div>
           <label class="fine-check"><input type="checkbox" class="fine-down" onchange="calcFine()"> 법령해석상의 착오 등으로 위반행위를 한 후 시정을 완료하여 정상을 참작할 필요가 있는 경우</label>
           <label class="fine-check"><input type="checkbox" class="fine-down" onchange="calcFine()"> 위반행위 적발일부터 최근 3년 이내에 제재처분을 받은 사실이 없는 경우 (시정명령·과태료 제외)</label>
           <label class="fine-check"><input type="checkbox" class="fine-down" id="fineSelfReport" onchange="calcFine()" disabled> 불법하도급 자진신고(국토교통부장관 고시기간 내) 후 상당한 기간 내 시정 완료 — 2027.1.23. 시행 예정 기준에서만 활성화</label>
           <p class="note-small">건설업 교육 이수 감경은 영업정지기간 감경이므로 과징금 감경 항목에서 제외했습니다.</p>
-          <div class="form-label" style="margin-top:12px">가중 사유 (각 2천만원, 영업정지 1개월 해당 시 1천만원 · 합계 기본액 1/2 범위, 법정 상한 이내)</div>
+          </div><div><div class="form-label" style="margin-top:10px;color:#d32f2f">가중 사유 (각 2천만원, 영업정지 1개월 해당 시 1천만원 · 합계 기본액 1/2 범위, 법정 상한 이내)</div>
           <label class="fine-check"><input type="checkbox" class="fine-up" onchange="calcFine()"> 해당 위반행위로 타인(해당 건설사업자·소속 직원·근로자 제외)을 사망하게 하거나 1억원 이상의 물적 피해를 발생하게 한 경우</label>
           <label class="fine-check"><input type="checkbox" class="fine-up" onchange="calcFine()"> 해당 위반행위가 제재처분대상 건설사업자의 고의 또는 위반행위를 은폐·조작하기 위하여 발생한 경우</label>
-          <p class="note-small">감경·가중 사유 인정 여부는 처분권자의 판단사항입니다. 이 계산기는 담당자가 인정한 것으로 선택한 사유를 반영합니다.</p>
+          </div></div><p class="note-small">감경·가중 사유 인정 여부는 처분권자의 판단사항입니다. 이 계산기는 담당자가 인정한 것으로 선택한 사유를 반영합니다.</p>
         </details>
       </div></div>
       <details class="fine-step"><summary>3. 과징금 부과 제한 사전판정</summary><div id="fineRestrict"></div></details><div class="result-box accent result" id="fineResult" style="margin-top:16px">위반행위와 금액을 입력하세요.</div>
