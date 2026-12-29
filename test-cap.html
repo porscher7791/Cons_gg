@@ -239,12 +239,30 @@ document.addEventListener('paste',function(e){
  var items=(e.clipboardData&&e.clipboardData.items)||[];
  for(var i=0;i<items.length;i++){if(items[i].type.indexOf('image/')===0){var f=items[i].getAsFile();if(f){e.preventDefault();runOcr(f);return}}}
 });
+function preprocess(file){return new Promise(function(resolve){
+ var url=URL.createObjectURL(file),im=new Image();
+ im.onload=function(){
+  var scale=Math.max(1,Math.min(3,2400/im.naturalWidth));
+  var c=document.createElement('canvas');c.width=im.naturalWidth*scale;c.height=im.naturalHeight*scale;
+  var ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(im,0,0,c.width,c.height);
+  var d=ctx.getImageData(0,0,c.width,c.height),px=d.data;
+  for(var i=0;i<px.length;i+=4){var g=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];var v=g>185?255:0;px[i]=px[i+1]=px[i+2]=v}
+  ctx.putImageData(d,0,0);URL.revokeObjectURL(url);
+  c.toBlob(function(b){resolve(b||file)},'image/png');
+ };
+ im.onerror=function(){resolve(file)};im.src=url;
+})}
 async function runOcr(file){
+ var worker=null;
  if(!file.type||file.type.indexOf('image/')!==0){ocrEl.textContent='이미지 파일만 올릴 수 있습니다.';return}
  if(typeof Tesseract==='undefined'){ocrEl.textContent='OCR 기능을 불러오지 못했습니다. 인터넷 연결을 확인하세요.';return}
  ocrEl.textContent='글자 인식 중입니다… 처음에는 한국어 인식 자료를 내려받아 시간이 걸릴 수 있습니다.';
  try{
-  var res=await Tesseract.recognize(file,'kor+eng',{logger:function(m){
+  var img=await preprocess(file);
+  var worker=await Tesseract.createWorker('kor+eng');
+  await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+  var res=await worker.recognize(img,{logger:function(m){
    if(m.status==='recognizing text')ocrEl.textContent='글자 인식 중입니다… '+Math.round((m.progress||0)*100)+'%';
   }});
   var text=(res.data.text||'').trim();
