@@ -315,9 +315,9 @@ a{color:inherit;text-decoration:none}
         <p style="margin:0;font-weight:700;color:#b91c1c">② 효력 종료는 재결일과 일수 중 하나만 입력하세요.</p>
         <div id="stayRows">
           <div class="stay-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <div class="form-field"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="date" max="9999-12-31"></div>
+            <div class="form-field" style="grid-column:1/-1"><label class="form-label">① 집행정지 결정일</label><input class="form-input stay-start" type="date" max="9999-12-31"></div>
             <div class="form-field"><label class="form-label">② 효력 종료일</label><input class="form-input stay-jaegyeol" type="date" max="9999-12-31"></div>
-            <div class="form-field" style="grid-column:1/-1"><label class="form-label">② 또는 선고일로부터 일수</label><input class="form-input stay-days" type="number" min="1" placeholder="예: 30"></div>
+            <div class="form-field"><label class="form-label">② 또는 선고일로부터 일수</label><input class="form-input stay-days" type="number" min="1" placeholder="예: 30"></div>
           </div>
         </div>
         <button type="button" class="btn btn-outline btn-block" onclick="addStayRow()">집행정지 구간 추가</button>
