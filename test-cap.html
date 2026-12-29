@@ -40,7 +40,7 @@ td input[type=text]{height:36px;width:170px;text-align:right}.check{font-size:.8
 details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:11px 13px;background:#fbfcfe}
 summary{cursor:pointer;font-weight:700;color:var(--dark);font-size:.9rem}
 pre{white-space:pre-wrap;font-size:.82rem;color:var(--sub);margin-top:9px}
-.empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed #cbd5e1;border-radius:8px;background:#f9fafb}
+.subh{font-size:.98rem;color:var(--dark);margin:18px 0 8px}.subh:first-child{margin-top:0}.refnote{font-size:.84rem;color:var(--sub);margin-bottom:8px}.paste-grid{display:grid;gap:14px}.paste-block{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fbfcfe}.paste-block h3{font-size:.98rem;color:var(--dark);margin-bottom:4px}.paste-block textarea{min-height:150px}.paste-block .row{margin-top:8px}.empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed #cbd5e1;border-radius:8px;background:#f9fafb}
 footer{color:var(--muted);font-size:.82rem;text-align:center;padding:0 18px 30px}
 @media(max-width:720px){.table-wrap{overflow:auto}table{min-width:1080px}td input[type=text]{width:145px}.row>*{flex:1}.btn{width:100%}}
 </style>
@@ -50,45 +50,77 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:0 18px 30px
 <header><div class="wrap">
 <span class="badge">테스트 페이지</span>
 <h1>자본금 붙여넣기 산정</h1>
-<p>재무제표·기업진단 항목을 붙여넣으면 숫자를 읽어 실질자본금을 계산하는 시연입니다.</p>
+<p>표준재무상태표·손익계산서·부속명세서를 나눠 붙여넣으면, 실질자본금은 재무상태표 기준으로 계산하고 나머지는 참고 정보로 보여주는 시연입니다.</p>
 </div></header>
 
 <main class="wrap">
 <section class="card">
 <div class="card-h"><h2>1. 항목 붙여넣기</h2><span class="hint">엑셀 복사(탭 구분)·PDF 텍스트·직접 입력 모두 가능</span></div>
 <div class="card-b">
-<p class="note">한 줄에 <b>항목명 + 금액</b>이 오게 붙여넣으세요. 쉼표, 괄호 음수 <b>(1,000)</b>, <b>△1,000</b>도 읽습니다. 계정과목 코드가 있으면 제외하고 <b>줄 끝 금액</b>을 사용합니다.</p>
+<p class="note">자료별로 칸을 나눴습니다. 한 줄에 <b>항목명 + 금액</b>이 오게 붙여넣으세요. 쉼표, 괄호 음수 <b>(1,000)</b>, <b>△1,000</b>도 읽습니다. 계정과목 코드가 있으면 제외하고 <b>줄 끝 금액</b>을 사용합니다. <b>실질자본금 산정은 ① 표준재무상태표만</b>으로 하고, ② 손익계산서와 ③ 부속명세서는 참고 정보로 표시합니다.</p>
 <div class="drop" id="drop" tabindex="0" role="button" aria-label="이미지 선택">
-<b>재무제표 이미지 올리기</b> — 클릭해 파일 선택, 여기로 끌어다 놓기, 또는 화면에서 Ctrl+V 붙여넣기
+<b>재무상태표 이미지 올리기</b> — 클릭해 파일 선택, 여기로 끌어다 놓기, 또는 화면에서 Ctrl+V 붙여넣기 (인식 결과는 ① 칸에 들어갑니다)
 <small>이미지는 서버로 전송·저장되지 않습니다. 글자 인식(OCR)은 이 브라우저 안에서만 실행됩니다. 업체명·사업자번호는 가리고 금액 부분만 올리세요.</small>
 <div id="ocrStatus">인식 준비 중…</div>
 </div>
 <input id="imgFile" type="file" accept="image/*" hidden>
-<textarea id="paste" spellcheck="false" placeholder="예)
+<div class="paste-grid">
+<div class="paste-block">
+<h3>① 표준재무상태표 <span class="tag ok">실질자본금 산정 기준</span></h3>
+<p class="refnote">자산·부채·자본 항목. 총자산·총부채·자본총계와 부실자산 후보를 여기서 읽습니다.</p>
+<textarea id="pasteBs" spellcheck="false" placeholder="예)
 자산총계	1,250,000,000
 부채총계	820,000,000
 자본총계	430,000,000
 가지급금	45,000,000
-주주·임원·종업원 단기채권	30,000,000
 겸업자본	100,000,000"></textarea>
+<div class="row"><div class="field"><label for="unitBs">금액 단위</label>
+<select id="unitBs"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select></div></div>
+</div>
+<div class="paste-block">
+<h3>② 손익계산서 <span class="tag">참고 정보</span></h3>
+<p class="refnote">매출액·공사수익·영업이익·당기순이익 등. 업종 관련성과 수익성 참고용이며 산정에는 반영하지 않습니다.</p>
+<textarea id="pasteIs" spellcheck="false" placeholder="예)
+매출액	2,300,000,000
+공사수익	2,100,000,000
+영업이익	85,000,000
+당기순이익	40,000,000"></textarea>
+<div class="row"><div class="field"><label for="unitIs">금액 단위</label>
+<select id="unitIs"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select></div></div>
+</div>
+<div class="paste-block">
+<h3>③ 부속명세서 <span class="tag">참고 정보</span></h3>
+<p class="refnote">미수금 연령, 재고 내역, 차입금 만기 등 세부 내역. 추가 확인 자료 판단 참고용이며 산정에는 반영하지 않습니다.</p>
+<textarea id="pasteNotes" spellcheck="false" placeholder="예)
+공사미수금 1년 이내	60,000,000
+공사미수금 2년 초과	15,000,000
+단기차입금 1년 이내 만기	180,000,000
+재고자산 원재료	118,000,000"></textarea>
+<div class="row"><div class="field"><label for="unitNotes">금액 단위</label>
+<select id="unitNotes"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select></div></div>
+</div>
+</div>
 <div class="row">
-<div class="field"><label for="unit">붙여넣은 금액 단위</label>
-<select id="unit"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select></div>
 <div class="field"><label for="need">기준자본금 (원)</label>
 <input id="need" type="text" inputmode="numeric" value="150,000,000"></div>
 <div class="spacer"></div>
 <button class="btn sub" type="button" onclick="loadSample(1)">재무제표 예시</button>
 <button class="btn sub" type="button" onclick="loadSample(2)">기업진단 예시</button>
-<button class="btn orange" type="button" onclick="parsePaste()">붙여넣은 내용 읽기</button>
+<button class="btn orange" type="button" onclick="parseAll()">붙여넣은 내용 읽기</button>
 </div>
-<p class="hint" style="margin-top:9px">※ “(단위: 천원)” 같은 단위 표기가 있으면 자동으로 단위를 맞춥니다. 운영페이지 조회 5의 업종별 기준과 연결하는 것은 다음 단계입니다.</p>
+<p class="hint" style="margin-top:9px">※ 각 칸에 “(단위: 천원)” 같은 단위 표기가 있으면 그 칸의 단위를 자동으로 맞춥니다. 운영페이지 조회 5의 업종별 기준과 연결하는 것은 다음 단계입니다.</p>
 </div>
 </section>
 
 <section class="card">
 <div class="card-h"><h2>2. 읽은 항목 확인</h2><span class="hint">분류·금액·차감 여부를 고치면 아래 결과가 바로 바뀝니다</span></div>
 <div class="card-b">
+<h3 class="subh">2-1. 표준재무상태표 항목 (산정)</h3>
 <div id="items"><div class="empty">아직 읽은 항목이 없습니다. 위에서 예시를 눌러보세요.</div></div>
+<h3 class="subh">2-2. 손익계산서 (참고 정보)</h3>
+<div id="itemsIs"><div class="empty">손익계산서 칸에 붙여넣으면 여기에 표시됩니다.</div></div>
+<h3 class="subh">2-3. 부속명세서 (참고 정보)</h3>
+<div id="itemsNotes"><div class="empty">부속명세서 칸에 붙여넣으면 여기에 표시됩니다.</div></div>
 <details id="unparsedBox" hidden><summary>읽지 못한 줄 보기</summary><pre id="unparsed"></pre></details>
 </div>
 </section>
@@ -113,12 +145,14 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:0 18px 30px
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
-var rows=[];
+var rows=[];var refRows={is:[],notes:[]};
 var BAD_WORDS=['가지급금','가수금','주주임원종업원단기채권','주주·임원·종업원단기채권','관계회사대여금','특수관계자대여금','장기대여금','단기대여금','대여금','선급비용','미수수익','회수불능','부실자산','불량재고','체화재고','영업권','개발비','이연법인세자산'];
 var SAMPLES=[
 '(단위: 원)\n자산총계\t1,250,000,000\n유동자산\t780,000,000\n비유동자산\t470,000,000\n부채총계\t820,000,000\n유동부채\t510,000,000\n비유동부채\t310,000,000\n자본총계\t430,000,000\n자본금\t300,000,000\n가지급금\t45,000,000\n주주·임원·종업원 단기채권\t30,000,000\n선급비용\t8,000,000\n겸업자본\t100,000,000',
 '기업진단보고서 요약\n총자산 2,480,000천원\n총부채 1,930,000천원\n실질자산 2,310,000천원\n부실자산 170,000천원\n가지급금 90,000천원\n관계회사 대여금 55,000천원\n미수수익 25,000천원\n겸업자본 150,000천원\n실질자본금 230,000천원'
 ];
+var SAMPLE_IS='매출액\t2,300,000,000\n공사수익\t2,100,000,000\n매출원가\t2,050,000,000\n영업이익\t85,000,000\n당기순이익\t40,000,000';
+var SAMPLE_NOTES='공사미수금 1년 이내\t60,000,000\n공사미수금 2년 초과\t15,000,000\n단기차입금 1년 이내 만기\t180,000,000\n재고자산 원재료\t118,000,000';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
 function norm(s){return String(s).replace(/[\s·ㆍ・\-_()（）\[\]]/g,'')}
@@ -158,12 +192,11 @@ function detectUnit(text){
  if(/단위\s*[:：]?\s*원|\(원\)/.test(text))return 1;
  return null;
 }
-function parsePaste(){
- var text=document.getElementById('paste').value;
+function parseText(text,unitId){
  var du=detectUnit(text);
- if(du)document.getElementById('unit').value=String(du);
- var baseUnit=Number(document.getElementById('unit').value);
- rows=[];var badLines=[];
+ if(du)document.getElementById(unitId).value=String(du);
+ var baseUnit=Number(document.getElementById(unitId).value);
+ var out=[],badLines=[];
  text.split(/\r?\n/).forEach(function(line){
    var t=line.trim();if(!t)return;
    if(/단위\s*[:：]/.test(t)&&!/자산|부채|자본/.test(t))return;
@@ -173,14 +206,49 @@ function parsePaste(){
    label=label.replace(/\s+\d{3}$/,'').replace(/^[0-9]+[.)]\s*/,'').replace(/^[-·•]\s*/,'');
    if(!label){badLines.push(t);return}
    var kind=classify(label);
-   rows.push({label:label,amount:a.value*(a.hasUnit?1:baseUnit),kind:kind,deduct:kind==='bad'||kind==='other'});
+   out.push({label:label,amount:a.value*(a.hasUnit?1:baseUnit),kind:kind,deduct:kind==='bad'||kind==='other'});
  });
+ return{rows:out,badLines:badLines};
+}
+function refMemo(r,src){
+ var n=norm(r.label);
+ if(src==='is'){
+   if(/매출액|공사수익|영업수익/.test(n))return'업종 관련성·매출 규모 참고';
+   if(/영업이익|영업손실/.test(n))return'본업 수익성 참고';
+   if(/당기순이익|당기순손실|법인세/.test(n))return'최종 손익 참고';
+   if(/매출원가|공사원가/.test(n))return'원가율 참고';
+   return'참고';
+ }
+ var c=checkInfo(r);
+ return c||'세부 내역 참고';
+}
+function renderRef(elId,list,src,emptyMsg){
+ var el=document.getElementById(elId);
+ if(!list.length){el.innerHTML='<div class="empty">'+emptyMsg+'</div>';return}
+ var html='<div class="table-wrap"><table><thead><tr><th>항목명</th><th class="num">금액 (원)</th><th>참고</th></tr></thead><tbody>';
+ list.forEach(function(r){
+   html+='<tr><td>'+esc(r.label)+'</td><td class="num">'+Math.round(r.amount).toLocaleString('ko-KR')+'</td><td class="check">'+refMemo(r,src)+'</td></tr>';
+ });
+ el.innerHTML=html+'</tbody></table></div>';
+}
+function parseAll(){
+ var bs=parseText(document.getElementById('pasteBs').value,'unitBs');
+ var is=parseText(document.getElementById('pasteIs').value,'unitIs');
+ var notes=parseText(document.getElementById('pasteNotes').value,'unitNotes');
+ rows=bs.rows;refRows.is=is.rows;refRows.notes=notes.rows;
  renderRows();
+ renderRef('itemsIs',refRows.is,'is','손익계산서 칸에 붙여넣으면 여기에 표시됩니다.');
+ renderRef('itemsNotes',refRows.notes,'notes','부속명세서 칸에 붙여넣으면 여기에 표시됩니다.');
+ var parts=[];
+ if(bs.badLines.length)parts.push('[표준재무상태표]\n'+bs.badLines.join('\n'));
+ if(is.badLines.length)parts.push('[손익계산서]\n'+is.badLines.join('\n'));
+ if(notes.badLines.length)parts.push('[부속명세서]\n'+notes.badLines.join('\n'));
  var box=document.getElementById('unparsedBox');
- box.hidden=!badLines.length;
- document.getElementById('unparsed').textContent=badLines.join('\n');
+ box.hidden=!parts.length;
+ document.getElementById('unparsed').textContent=parts.join('\n\n');
  calc();
 }
+function parsePaste(){parseAll()}
 
 function checkInfo(r){
  var n=norm(r.label);
@@ -250,9 +318,11 @@ function calc(){
    (real>=need?'<b class="pass">충족</b> (초과 '+won(real-need)+')':'<b class="fail">미달</b> (부족 '+won(need-real)+')')+capNote;
 }
 function loadSample(i){
- document.getElementById('paste').value=SAMPLES[i-1];
- document.getElementById('unit').value='1';
- parsePaste();
+ document.getElementById('pasteBs').value=SAMPLES[i-1];
+ document.getElementById('pasteIs').value=SAMPLE_IS;
+ document.getElementById('pasteNotes').value=SAMPLE_NOTES;
+ ['unitBs','unitIs','unitNotes'].forEach(function(id){document.getElementById(id).value='1'});
+ parseAll();
 }
 var dropEl=document.getElementById('drop'),fileEl=document.getElementById('imgFile'),ocrEl=document.getElementById('ocrStatus');
 dropEl.addEventListener('click',function(){fileEl.click()});
@@ -313,14 +383,14 @@ async function runOcr(file){
   var res=await worker.recognize(img);
   var text=(res.data.text||'').trim();
   if(!text){ocrEl.textContent='읽힌 글자가 없습니다. 더 선명한 이미지로 다시 시도하세요.';return}
-  document.getElementById('paste').value=text;
+  document.getElementById('pasteBs').value=text;
   parsePaste();
   ocrEl.textContent='인식 완료. 아래 항목과 금액이 맞는지 꼭 확인하세요. 틀린 숫자는 표에서 고칠 수 있습니다.';
  }catch(err){ocrEl.textContent='인식에 실패했습니다. 인터넷 연결을 확인하고 다른 이미지로 다시 시도하세요.'}
  finally{ocrBusy=false}
 }
 document.getElementById('need').addEventListener('input',calc);
-document.getElementById('unit').addEventListener('change',function(){if(document.getElementById('paste').value.trim())parsePaste()});
+['unitBs','unitIs','unitNotes'].forEach(function(id){document.getElementById(id).addEventListener('change',parseAll)});
 </script>
 </body>
 </html>
