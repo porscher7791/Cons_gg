@@ -29,7 +29,7 @@ input,select{height:42px;border:1px solid #d1d5db;border-radius:6px;padding:0 11
 .spacer{flex:1}.hint{font-size:.8rem;color:var(--muted)}
 table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{background:var(--light);color:var(--dark);text-align:left;white-space:nowrap}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-td input[type=text]{height:36px;width:170px;text-align:right}td select{height:36px}
+td input[type=text]{height:36px;width:170px;text-align:right}.check{font-size:.82rem;color:var(--sub);min-width:260px;line-height:1.45}.check b{color:#b8420c}td select{height:36px}
 .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.74rem;font-weight:700;background:var(--light);color:var(--dark)}
 .tag.bad{background:#fff1eb;color:#b8420c}.tag.ok{background:#e6f4ea;color:var(--green)}
 .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
@@ -42,7 +42,7 @@ summary{cursor:pointer;font-weight:700;color:var(--dark);font-size:.9rem}
 pre{white-space:pre-wrap;font-size:.82rem;color:var(--sub);margin-top:9px}
 .empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed #cbd5e1;border-radius:8px;background:#f9fafb}
 footer{color:var(--muted);font-size:.82rem;text-align:center;padding:0 18px 30px}
-@media(max-width:720px){.table-wrap{overflow:auto}table{min-width:760px}td input[type=text]{width:145px}.row>*{flex:1}.btn{width:100%}}
+@media(max-width:720px){.table-wrap{overflow:auto}table{min-width:1080px}td input[type=text]{width:145px}.row>*{flex:1}.btn{width:100%}}
 </style>
 </head>
 <body>
@@ -181,17 +181,43 @@ function parsePaste(){
  document.getElementById('unparsed').textContent=badLines.join('\n');
  calc();
 }
+
+function checkInfo(r){
+ var n=norm(r.label);
+ var cap=first('capital');
+ if(cap===null){var a=first('asset'),d=first('debt');if(a!==null&&d!==null)cap=a-d}
+ if(/현금/.test(n)){
+   var msg='추가 확인: 예금 잔액증명·진단기준일 포함 <b>30일 평균잔액</b> 거래내역, 현금실사·현금출납장. 예금과 시재현금 구분 필요.';
+   if(cap!==null&&cap>0){var limit=cap/100;var over=r.amount-limit;
+     msg+=' 자본총계 1% 인정 상한 '+won(limit)+(over>0?' → <b>초과분 '+won(over)+' 평가감소(부실자산) 검토</b>.':' 이내입니다.');}
+   return msg;
+ }
+ if(/예금|적금|예치금/.test(n))return'추가 확인: <b>잔액증명</b>, 진단기준일 포함 30일 평균잔액 거래내역, 질권·담보·사용제한 여부.';
+ if(/미수금|공사미수금|매출채권|받을어음|장기성매출채권/.test(n))return'추가 확인: 발생일 기준 <b>2년 경과 여부</b>, 계약·기성·세금계산서, 입금 등 회수 증빙, 부도·분쟁 여부.';
+ if(/가지급금|가수금|주주임원종업원|특수관계자/.test(n))return'추가 확인: 특수관계자 여부, 차용증·이자수취, <b>회수 입금 증빙</b>. 미회수 시 부실자산 검토.';
+ if(/대여금/.test(n))return'추가 확인: 대여 상대·특수관계자 여부, 차용증·이자·상환계획, 회수 증빙. 부실/겸업자산 검토.';
+ if(/선급금|선급비용|미수수익|선납세금|이연/.test(n))return'추가 확인: 계약·지급 증빙, 귀속기간·정산 여부, 실제 자산성. 부실자산 후보 검토.';
+ if(/재고자산|원재료|제품|상품|재공품/.test(n))return'추가 확인: 재고조사표·실재 확인, 평가방법, 장기 체화·불량재고 여부, 공사 원가 투입 증빙.';
+ if(/무형자산|산업재산권|특허|영업권|개발비|상표|소프트웨어/.test(n))return'추가 확인: 권리등록증·취득 증빙, 평가 근거, 건설업 관련성. 부실/겸업자산 검토.';
+ if(/투자자산|출자금|유가증권|주식|채권/.test(n))return'추가 확인: 출자증서·잔고증명, 비상장주식 평가, 실재·출처, 타업종 관련 겸업자산 여부.';
+ if(/유형자산|기계장치|차량운반구|비품|토지|건물|구축물/.test(n))return'추가 확인: 등기·등록증, 취득·감가상각 명세, 임대·운휴 여부(겸업자산 검토), 담보 설정 여부.';
+ if(/보증금/.test(n))return'추가 확인: 임대차·보증 계약서, 반환 조건·회수 가능성, 실제 사업장 사용 여부.';
+ if(/차입금|매입채무|미지급금|선수금|예수금|부채/.test(n)&&r.kind!=='debt')return'추가 확인: 차입·거래 계약서, 잔액확인서, 부채 누락·우발채무 여부.';
+ if(r.kind==='other')return'추가 확인: 타 법령 업종 등록증·등록기준, 겸업자산·겸업부채 산정 명세.';
+ if(r.kind==='bad')return'추가 확인: 실재·회수 증빙, 발생 경위와 상환·정산 계획. 부실자산 해당 여부 검토.';
+ return'';
+}
 function renderRows(){
  var el=document.getElementById('items');
  if(!rows.length){el.innerHTML='<div class="empty">읽을 수 있는 항목이 없습니다. 항목명과 금액이 한 줄에 있는지 확인하세요.</div>';return}
  var opts=['asset','debt','capital','bad','badTotal','other','assetPart','debtPart','etc'];
- var html='<div class="table-wrap"><table><thead><tr><th>항목명</th><th>분류</th><th class="num">금액 (원)</th><th>차감</th><th>표시</th></tr></thead><tbody>';
+ var html='<div class="table-wrap"><table><thead><tr><th>항목명</th><th>분류</th><th class="num">금액 (원)</th><th>차감</th><th>표시</th><th>추가 확인 자료</th></tr></thead><tbody>';
  rows.forEach(function(r,i){
    html+='<tr><td>'+esc(r.label)+'</td><td><select onchange="setKind('+i+',this.value)">'+
      opts.map(function(k){return'<option value="'+k+'"'+(r.kind===k?' selected':'')+'>'+kindName(k)+'</option>'}).join('')+
      '</select></td><td class="num"><input type="text" inputmode="numeric" value="'+Math.round(r.amount).toLocaleString('ko-KR')+'" onchange="setAmount('+i+',this.value)"></td>'+
      '<td><input type="checkbox" '+(r.deduct?'checked':'')+' onchange="setDeduct('+i+',this.checked)" aria-label="차감"></td>'+
-     '<td><span class="tag '+(r.kind==='bad'?'bad':r.kind==='asset'||r.kind==='debt'?'ok':'')+'">'+kindName(r.kind)+'</span></td></tr>';
+     '<td><span class="tag '+(r.kind==='bad'?'bad':r.kind==='asset'||r.kind==='debt'?'ok':'')+'">'+kindName(r.kind)+'</span></td><td class="check">'+checkInfo(r)+'</td></tr>';
  });
  el.innerHTML=html+'</tbody></table></div>';
 }
