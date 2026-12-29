@@ -1,0 +1,691 @@
+
+  const fmt = d => d.toLocaleDateString('ko-KR', {year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  const esc = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  const safeUrl = v => { try { const u = new URL(String(v || '')); return (u.protocol === 'http:' || u.protocol === 'https:') ? esc(u.href) : '#'; } catch (e) { return '#'; } };
+  const fetchJson = async (url, ms) => { const c = new AbortController(); const timer = setTimeout(() => c.abort(), ms || 25000); try { const r = await fetch(url, { signal: c.signal }); return await r.json(); } finally { clearTimeout(timer); } };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function calcPeriod() {
+    const s = document.getElementById('startDate').value;
+    const e = document.getElementById('endDate').value;
+    const out = document.getElementById('periodResult');
+    if (!s || !e) { out.textContent = '날짜를 모두 선택하세요.'; return; }
+    const sd = new Date(s + 'T00:00:00'), ed = new Date(e + 'T00:00:00');
+    const includeFirst = document.querySelector('input[name="firstDay"]:checked').value === 'include';
+    const diff = Math.round((ed - sd) / 86400000);
+    if (diff < 0) { out.textContent = '종료일이 시작일보다 빠릅니다.'; return; }
+    const period = diff + (includeFirst ? 1 : 0);
+    let weekdays = 0;
+    const from = includeFirst ? 0 : 1;
+    for (let i = from; i <= diff; i++) {
+      const d = new Date(sd); d.setDate(d.getDate() + i);
+      if (d.getDay() !== 0 && d.getDay() !== 6) weekdays++;
+    }
+    out.innerHTML = (includeFirst ? '초일 산입' : '초일 불산입') + ' 기준 기간: <b>' + period + '일</b><br>주말 제외: 약 <b>' + weekdays + '일</b> (공휴일 미반영)';
+  }
+  function addDays() {
+    const b = document.getElementById('baseDate').value;
+    const n = parseInt(document.getElementById('days').value, 10);
+    const out = document.getElementById('addResult');
+    if (!b || isNaN(n)) { out.textContent = '기준일과 일수를 입력하세요.'; return; }
+    const includeFirst = document.querySelector('input[name="firstDayAdd"]:checked').value === 'include';
+    const offset = includeFirst && n !== 0 ? n - Math.sign(n) : n;
+    const d = new Date(b + 'T00:00:00'); d.setDate(d.getDate() + offset);
+    out.innerHTML = (includeFirst ? '초일 산입' : '초일 불산입') + ' 기준 ' +
+      (n >= 0 ? n + '일 후: ' : Math.abs(n) + '일 전: ') + '<b>' + fmt(d) + '</b>';
+  }
+  function fromPyeong() {
+    const v = parseFloat(document.getElementById('pyeong').value);
+    document.getElementById('sqm').value = isNaN(v) ? '' : (v * 3.305785).toFixed(2);
+  }
+  function fromSqm() {
+    const v = parseFloat(document.getElementById('sqm').value);
+    document.getElementById('pyeong').value = isNaN(v) ? '' : (v / 3.305785).toFixed(2);
+  }
+
+  let coPage = 1;
+  function openKisconDetail(code) {
+    const f = document.createElement('form');
+    f.method = 'post';
+    f.action = 'https://www.kiscon.net/gongsi/basicInfo_total_info.asp';
+    f.target = '_blank';
+    for (const [k, v] of [['NCR_NUM', code], ['CHECK_NCR_NUM', code], ['flag', ''], ['content', '']]) {
+      const inp = document.createElement('input');
+      inp.type = 'hidden'; inp.name = k; inp.value = v;
+      f.appendChild(inp);
+    }
+    document.body.appendChild(f);
+    f.submit();
+    f.remove();
+  }
+
+  async function searchCompany(page) {
+    coPage = page || 1;
+    const name = document.getElementById('coName').value.trim();
+    const ceo = document.getElementById('coCeo').value.trim();
+    const area = document.getElementById('coArea').value;
+    const out = document.getElementById('coResult');
+    if (!name && !ceo) { out.textContent = '업체명 또는 대표자를 입력하세요.'; return; }
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
+    try {
+      const q = new URLSearchParams({ name, ceo, area, page: coPage });
+      let data = null;
+      for (let i = 0; i < 2; i++) {
+        if (i > 0) out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>원본 서버 응답이 느려 다시 시도 중입니다 (' + (i + 1) + '/2)...</span></div>';
+        try {
+          data = await fetchJson('https://cons-gg.porscher7791.workers.dev/?' + q, 50000);
+          if (data.rows && data.rows.length) break;
+        } catch (e) { data = null; }
+      }
+      if (!data) throw new Error('no response');
+      if (!data.rows || data.rows.length === 0) {
+        out.innerHTML = '<div class="state-box empty">' + (data.failed ? '원본 서버 응답이 끊겼습니다. 업체가 없는 것이 아니니 잠시 후 다시 조회하세요.' : (coPage > 1 ? '더 이상 결과가 없습니다.' : '검색된 결과가 없습니다. 업체명·대표자를 확인하세요.')) + '</div>';
+        return;
+      }
+      let html = '<div class="table-wrap"><table class="data-table"><thead><tr>' +
+        '<th>상호</th><th>대표자</th><th>영업소재지</th><th class="text-center">업체상태</th><th>등록업종</th><th>전화번호</th></tr></thead><tbody>';
+      for (const r of data.rows) {
+        const m = (r[r.length - 1] || '').match(/send\('([^']+)'\)/);
+        const nameCell = m ? '<a href="#" onclick="openKisconDetail(\'' + esc(m[1]) + '\');return false;" style="color:#1565c0;font-weight:700;text-decoration:underline">' + esc(r[1]) + '</a>' : '<b>' + esc(r[1]) + '</b>';
+        html += '<tr><td>' + nameCell + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) +
+          '</td><td>' + esc(r[5]) + '</td><td>' + esc(r[6]) + '</td><td>' + esc(r[7]) + '</td></tr>';
+      }
+      html += '</tbody></table></div>';
+      html += '<nav class="pagination">';
+      html += '<button type="button" class="page-btn" ' + (coPage <= 1 ? 'disabled' : 'onclick="searchCompany(' + (coPage - 1) + ')"') + '>이전</button>';
+      html += '<span class="page-info"><strong>' + coPage + '</strong> 페이지</span>';
+      html += '<button type="button" class="page-btn" ' + (!data.hasNext ? 'disabled' : 'onclick="searchCompany(' + (coPage + 1) + ')"') + '>다음</button>';
+      html += '</nav>';
+      html += '<p style="margin:8px 0 0;font-size:13px;color:var(--muted);text-align:center;">' +
+        '업체명을 누르면 키스콘 업체정보 페이지가 새 창으로 열립니다.' +
+        (data.checkedAt ? ' 조회 시각: ' + new Date(data.checkedAt).toLocaleString('ko-KR') : '') + '</p>';
+      out.innerHTML = html;
+    } catch (e) {
+      out.innerHTML = '<div class="state-box error">응답없음</div>';
+    }
+  }
+
+  async function searchGris() {
+    const addr = document.getElementById('grisAddr').value.trim();
+    const out = document.getElementById('grisResult');
+    if (!addr) { out.textContent = '주소를 입력하세요.'; return; }
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
+    try {
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/gris?addr=' + encodeURIComponent(addr), 30000);
+      if (!data.items || data.items.length === 0) {
+        out.innerHTML = '<div class="state-box empty">검색된 결과가 없습니다. 주소를 확인하세요.</div>';
+        return;
+      }
+      let html = '<div class="table-wrap"><table class="data-table"><thead><tr><th>주소</th><th>지목</th><th>용도지역</th><th>면적</th><th>개별공시지가</th><th>종합정보</th><th>지도</th></tr></thead><tbody>';
+      for (const it of data.items) {
+        const addr = esc(it.jibun) + (it.building ? ' (' + esc(it.building) + ')' : '') +
+          (it.road ? '<br>' + esc(it.road) : '');
+        const pnu = String(it.pnu || '').replace(/[^A-Za-z0-9]/g, '');
+        html += '<tr><td>' + addr + '</td><td>' + esc(it.jimok) + '</td><td>' + esc(it.useRegion) + '</td>' +
+          '<td>' + esc(it.area) + '</td><td>' + esc(it.jiga) + '</td>' +
+          '<td><button type="button" class="btn btn-outline btn-sm" onclick="toggleGrisDetail(this, \'' + pnu + '\')">건축물정보 보기</button></td>' +
+          '<td><a class="map-link" href="' + safeUrl(it.map) + '" target="_blank" rel="noopener">지도 보기 ↗</a></td></tr>' +
+          '<tr class="gris-detail" style="display:none;"><td colspan="7"></td></tr>';
+      }
+      html += '</tbody></table></div>';
+      out.innerHTML = html;
+    } catch (e) {
+      out.innerHTML = '<div class="state-box error">응답없음</div>';
+    }
+  }
+
+
+
+
+
+
+  let bldSeq = 0, bldCandidates = [], bldSelected = null, bldFloorsData = [];
+  const validPnu = v => /^[0-9]{19}$/.test(String(v || '').replace(/[^0-9]/g, ''));
+  async function searchBld() {
+    const addr = document.getElementById('bldAddr').value.trim();
+    const out = document.getElementById('bldResult');
+    const btn = document.getElementById('bldBtn');
+    if (!addr) { out.textContent = '주소를 입력하세요.'; return; }
+    const seq = ++bldSeq; bldCandidates = []; bldSelected = null; bldFloorsData = [];
+    btn.disabled = true;
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>주소 검색 중입니다...</span></div>';
+    try {
+      const g = await fetchJson('https://cons-gg.porscher7791.workers.dev/gris?addr=' + encodeURIComponent(addr), 30000);
+      if (seq !== bldSeq) return;
+      if (!g || !Array.isArray(g.items)) { out.innerHTML = '<div class="state-box error">데이터 형식 오류입니다. <button type="button" class="btn btn-outline btn-sm" onclick="searchBld()">다시 조회하기</button></div>'; return; }
+      if (!g.items.length) { out.innerHTML = '<div class="state-box empty">주소 검색 결과가 없습니다. 주소를 확인하세요.</div>'; return; }
+      const seen = new Set();
+      bldCandidates = g.items.filter(it => { const k = String(it.pnu || ''); if (seen.has(k)) return false; seen.add(k); return true; });
+      if (bldCandidates.length === 1) { await selectBldCandidate(0, seq); return; }
+      let html = '<p style="margin:4px 0;"><b>주소 선택이 필요합니다.</b> 정확한 주소를 선택하세요. (중복 PNU 제거 후 ' + bldCandidates.length + '건)</p>';
+      html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>지번주소</th><th>도로명주소</th><th>건물명</th><th>지도</th><th>선택</th></tr></thead><tbody>';
+      bldCandidates.forEach((it, i) => {
+        const ok = validPnu(it.pnu);
+        html += '<tr><td>' + esc(it.jibun || '미제공') + '</td><td>' + esc(it.road || '미제공') + '</td><td>' + esc(it.building || '미제공') + '</td>' +
+          '<td>' + (it.map ? '<a class="map-link" href="' + safeUrl(it.map) + '" target="_blank" rel="noopener">지도 보기 ↗</a>' : '미제공') + '</td>' +
+          '<td><button type="button" class="btn btn-outline btn-sm" ' + (ok ? 'onclick="selectBldCandidate(' + i + ')"' : 'disabled title="PNU 누락·유효하지 않음"') + '>' + (ok ? '선택' : '조회 불가(PNU 없음)') + '</button></td></tr>';
+      });
+      html += '</tbody></table></div>';
+      out.innerHTML = html;
+    } catch (e) {
+      if (seq !== bldSeq) return;
+      out.innerHTML = '<div class="state-box error">' + (e && e.name === 'AbortError' ? '서버 응답시간 초과입니다.' : '네트워크 오류 또는 응답없음입니다.') + ' <button type="button" class="btn btn-outline btn-sm" onclick="searchBld()">다시 조회하기</button></div>';
+    } finally { if (seq === bldSeq) btn.disabled = false; }
+  }
+  async function selectBldCandidate(i, seqArg) {
+    const seq = seqArg || ++bldSeq;
+    const it = bldCandidates[i]; const out = document.getElementById('bldResult');
+    if (!it || !validPnu(it.pnu)) { out.innerHTML = '<div class="state-box error">PNU가 누락되었거나 유효하지 않아 조회할 수 없습니다.</div>'; return; }
+    bldSelected = it;
+    const pnu = String(it.pnu).replace(/[^0-9]/g, '');
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>건축물대장 조회 중입니다... (' + esc(it.jibun || '') + ')</span></div>';
+    try {
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/bld?pnu=' + encodeURIComponent(pnu), 30000);
+      if (seq !== bldSeq) return;
+      if (!data || !Array.isArray(data.items)) { out.innerHTML = '<div class="state-box error">건축물대장 API 데이터 형식 오류입니다. <button type="button" class="btn btn-outline btn-sm" onclick="selectBldCandidate(' + i + ')">다시 조회하기</button></div>'; return; }
+      const when = new Date().toLocaleString('ko-KR');
+      let html = '<p style="margin:4px 0;"><b>선택 주소:</b> ' + esc(it.jibun || '미제공') + (it.road ? ' · ' + esc(it.road) : '') + '<br><span class="note-small">조회일시: ' + esc(when) + ' · 자료 출처: 국토교통부 건축HUB 건축물대장정보(공공데이터포털), 주소 후보: 경기부동산포털(GRIS)</span></p>';
+      if (!data.items.length) {
+        html += '<div class="state-box empty">건축물대장 정보가 없습니다.</div>';
+        out.innerHTML = html; return;
+      }
+      html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>건물명</th><th>동명</th><th>주용도</th><th>기타 용도</th><th>구조</th><th>대지면적(㎡)</th><th>건축면적(㎡)</th><th>연면적(㎡)</th><th>건폐율(%)</th><th>용적률(%)</th><th>층수(지상/지하)</th><th>세대/가구/호</th><th>주차</th><th>사용승인일</th><th>위반건축물</th></tr></thead><tbody>';
+      for (const b of data.items) {
+        const viol = (b.violBldYn != null && b.violBldYn !== '') ? esc(b.violBldYn) : '위반건축물 여부 미확인';
+        html += '<tr><td>' + esc(b.bldNm || '-') + '</td><td>' + esc(b.dongNm || '-') + '</td><td>' + esc(b.mainPurpsCdNm) + '</td><td>' + esc(b.etcPurps || '-') + '</td><td>' + esc(b.strctCdNm) + '</td><td>' + esc(b.platArea) + '</td><td>' + esc(b.archArea) + '</td><td>' + esc(b.totArea) + '</td><td>' + esc(b.bcRat) + '</td><td>' + esc(b.vlRat) + '</td><td>' + esc(b.grndFlrCnt) + '/' + esc(b.ugrndFlrCnt) + '</td><td>' + esc(b.hhldCnt) + '/' + esc(b.fmlyCnt) + '/' + esc(b.hoCnt) + '</td><td>' + esc(b.totPkngCnt) + '</td><td>' + esc(b.useAprDay) + '</td><td>' + viol + '</td></tr>';
+      }
+      html += '</tbody></table></div>';
+      html += '<div class="result-box" style="margin-top:10px"><b>사무실 등록기준 검토 참고</b><br>건축물대장상 용도·층별 용도·위반건축물 표시 여부를 확인하고, 실제 사무실 소재지와 해당 층을 별도로 확인하세요.<br><span class="note-small">건축물대장상 용도는 건설업 사무실 등록기준 검토를 위한 참고자료입니다. 건축법령상 사용 가능 여부, 실제 사용현황 및 사무실 독립성 등은 별도로 확인하여야 합니다.</span></div>';
+      html += '<p style="margin:8px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="searchBldFloors(this, \'' + pnu + '\')">층별 용도 보기</button></p><div id="bldFloors"></div>';
+      out.innerHTML = html;
+    } catch (e) {
+      if (seq !== bldSeq) return;
+      out.innerHTML = '<div class="state-box error">' + (e && e.name === 'AbortError' ? '건축물대장 API 응답시간 초과입니다.' : '건축물대장 API 오류 또는 네트워크 오류입니다.') + ' <button type="button" class="btn btn-outline btn-sm" onclick="selectBldCandidate(' + i + ')">다시 조회하기</button></div>';
+    }
+  }
+  async function searchBldFloors(btn, pnu) {
+    const out = document.getElementById('bldFloors'); const seq = bldSeq;
+    btn.disabled = true;
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>층별 용도 불러오는 중입니다...</span></div>';
+    try {
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/bld?op=floors&pnu=' + encodeURIComponent(pnu), 30000);
+      if (seq !== bldSeq) return;
+      if (!data || !Array.isArray(data.items)) { out.innerHTML = '<div class="state-box error">층별 정보 데이터 형식 오류입니다.</div>'; return; }
+      if (!data.items.length) { out.innerHTML = '<div class="state-box empty">층별 정보가 없습니다.</div>'; return; }
+      bldFloorsData = data.items;
+      const dongs = [...new Set(data.items.map(f => (f.bldNm || '') + '|' + (f.dongNm || '')))];
+      let html = '';
+      if (dongs.length > 1) html += '<div class="form-field" style="max-width:320px;margin:8px 0"><label class="form-label" for="bldDongFilter">건물·동 필터</label><select id="bldDongFilter" class="form-select" onchange="renderBldFloors()"><option value="">전체</option>' + dongs.map(d => '<option value="' + esc(d) + '">' + esc(d.replace('|', ' / ') || '-') + '</option>').join('') + '</select></div>';
+      html += '<div id="bldFloorsTable"></div>';
+      out.innerHTML = html; renderBldFloors();
+    } catch (e) {
+      if (seq !== bldSeq) return;
+      out.innerHTML = '<div class="state-box error">' + (e && e.name === 'AbortError' ? '층별 정보 응답시간 초과입니다.' : '층별 정보 조회 오류입니다.') + '</div>';
+    } finally { btn.disabled = false; }
+  }
+  function renderBldFloors() {
+    const sel = document.getElementById('bldDongFilter');
+    const key = sel ? sel.value : '';
+    const rows = bldFloorsData.filter(f => !key || ((f.bldNm || '') + '|' + (f.dongNm || '')) === key);
+    let html = '<div class="table-wrap"><table class="data-table"><thead><tr><th>건물명</th><th>동명</th><th>층</th><th>주용도</th><th>기타 용도</th><th>면적(㎡)</th></tr></thead><tbody>';
+    for (const f of rows) html += '<tr><td>' + esc(f.bldNm || '-') + '</td><td>' + esc(f.dongNm || '-') + '</td><td>' + esc(f.flrGbCdNm) + ' ' + esc(f.flrNoNm) + '</td><td>' + esc(f.mainPurpsCdNm) + '</td><td>' + esc(f.etcPurps || '-') + '</td><td>' + esc(f.area) + '</td></tr>';
+    html += '</tbody></table></div>';
+    document.getElementById('bldFloorsTable').innerHTML = html;
+  }
+
+
+
+  async function searchCorp() {
+    const name = document.getElementById('corpName').value.trim();
+    const out = document.getElementById('corpResult');
+    if (!name) { out.textContent = '상호명을 입력하세요.'; return; }
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
+    try {
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/corp?name=' + encodeURIComponent(name), 30000);
+      if (data.error) { out.innerHTML = '<div class="state-box error">' + esc(data.error) + '</div>'; return; }
+      if (!data.items || !data.items.length) { out.innerHTML = '<div class="state-box empty">검색된 후보가 없습니다. 법인명 표기를 확인하세요.</div>'; return; }
+      let html = '<div class="table-meta"><span>출처: ' + esc(data.source || '금융위원회 기업기본정보') + ' · 조회일시 ' + esc(new Date(data.checkedAt || Date.now()).toLocaleString('ko-KR')) + '</span></div>';
+      html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>법인명</th><th>대표자</th><th>사업자등록번호</th><th>법인등록번호</th><th>주소</th><th>설립일</th><th>선택</th></tr></thead><tbody>';
+      for (const it of data.items) {
+        const bzno = String(it.bzno || '').replace(/[^0-9]/g, '');
+        html += '<tr><td>' + esc(it.corpNm) + '</td><td>' + esc(it.enpRprFnm) + '</td><td>' + esc(bzno) + '</td><td>' + esc(it.crno) + '</td><td>' + esc(it.enpBsadr) + '</td><td>' + esc(it.enpEstbDt) + '</td>' +
+          '<td>' + (bzno.length === 10 ? '<button type="button" class="btn btn-outline btn-sm" onclick="pickCorp(\'' + bzno + '\')">상태조회</button>' : '번호 없음') + '</td></tr>';
+      }
+      html += '</tbody></table></div><p style="margin:6px 0;">동명 법인이 있을 수 있으니 대표자·주소를 확인하고 선택하세요.</p>';
+      out.innerHTML = html;
+    } catch (e) { out.innerHTML = '<div class="state-box error">응답없음</div>'; }
+  }
+  function pickCorp(bzno) {
+    document.getElementById('ntsBno').value = bzno;
+    searchNts();
+  }
+  async function searchNts() {
+    const bno = document.getElementById('ntsBno').value.replace(/[^0-9]/g, '');
+    const out = document.getElementById('ntsResult');
+    if (bno.length !== 10) { out.textContent = '사업자등록번호 10자리를 입력하세요.'; return; }
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
+    try {
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/nts?bno=' + bno, 30000);
+      if (!data.item) { out.innerHTML = '<div class="state-box empty">조회 결과가 없습니다.</div>'; return; }
+      const it = data.item;
+      out.innerHTML = '<div class="table-wrap"><table class="data-table"><thead><tr><th>사업자등록번호</th><th>상태</th><th>과세유형</th><th>폐업일자</th></tr></thead><tbody><tr><td>' + esc(it.b_no) + '</td><td><b>' + esc(it.b_stt) + '</b></td><td>' + esc(it.tax_type) + '</td><td>' + esc(it.end_dt) + '</td></tr></tbody></table></div>';
+    } catch (e) {
+      out.innerHTML = '<div class="state-box error">응답없음</div>';
+    }
+  }
+
+  async function toggleGrisDetail(btn, pnu) {
+    const row = btn.closest('tr').nextElementSibling;
+    const cell = row.querySelector('td');
+    if (row.style.display !== 'none') { row.style.display = 'none'; btn.textContent = '건축물정보 보기'; return; }
+    row.style.display = '';
+    btn.textContent = '닫기';
+    if (cell.dataset.loaded) return;
+    cell.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>불러오는 중입니다...</span></div>';
+    try {
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/gris/detail?pnu=' + encodeURIComponent(String(pnu).replace(/[^A-Za-z0-9]/g, '')), 30000);
+      let html = '';
+      if (data.useLand && data.useLand.length) {
+        html += '<p style="margin:4px 0;"><b>토지이용계획:</b> ' + data.useLand.map(esc).join(', ') + '</p>';
+      }
+      if (!data.buildings || data.buildings.length === 0) {
+        html += '<p style="margin:4px 0;">건축물 정보가 없습니다.</p>';
+      } else {
+        html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>대장구분</th><th>주용도</th><th>대지면적</th><th>건축면적</th><th>연면적(㎡)</th><th>용적률</th><th>구조</th><th>층수(지상/지하)</th><th>허가일자</th></tr></thead><tbody>';
+        for (const b of data.buildings) {
+          html += '<tr><td>' + esc(b.kind) + '</td><td>' + esc(b.use) + '</td><td>' + esc(b.platArea) + '</td><td>' + esc(b.archArea) + '</td><td>' + esc(b.totArea) + '</td><td>' + esc(b.vlRat) + '</td><td>' + esc(b.structure) + '</td><td>' + esc(b.floors) + '</td><td>' + esc(b.permitDay) + '</td></tr>';
+        }
+        html += '</tbody></table></div>';
+      }
+      cell.innerHTML = html;
+      cell.dataset.loaded = '1';
+    } catch (e) {
+      cell.innerHTML = '<div class="state-box error">응답없음</div>';
+    }
+  }
+
+
+  const BIZ_TYPES = [
+    ['etis','엔지니어링'],['ekacem','건설엔지니어링'],['khba','주택건설사업자'],['kica','정보통신공사업'],
+    ['keca','전기공사업'],['ekffa','소방공사업'],['reb','부동산개발업 (경기도)'],['fms1','시설물안전진단전문기관'],
+    ['fms2','안전점검전문기관'],['kcpra','문화재수리업 (협회 회원사)'],['ftims','산림기술용역업'],['gims','지하수개발 시공업체'],
+    ['rnd','기업부설연구소/전담부서'],['publicdesign','공공디자인'],['kidp','산업디자인전문회사'],['mesr','측량업']
+  ];
+  const BIZ_SOURCE_URLS = {
+    etis:'https://www.etis.or.kr/webs/qry/QryChaeList.jsp?topParam=5', ekacem:'https://www.ekacem.or.kr:446/cyber/comp2.asp',
+    khba:'https://www.khba.or.kr/user/member/searchCompany.do', kica:'https://ictis.kica.or.kr/construct/assessment/compSearch',
+    keca:'https://www.keca.or.kr/ecic/ad/ad0101.do?menuCd=6047', ekffa:'https://www.ekffa.or.kr/fe/member/NR_listCompany.do?upKindcode=10&_m=41',
+    mesr:'https://gris.gg.go.kr/mesr/selectMesurementList.do', ftims:'https://ftims.forest.go.kr/FTIMS/wrkbns/selectWrkBnsList.do',
+    rnd:'https://www.rnd.or.kr/user/infoservice/search5.do', publicdesign:'https://publicdesign.kr/crtfExpertCorp/list/menu/885',
+    fms1:'https://www.fms.or.kr/com/mainFrame.do', fms2:'https://www.fms.or.kr/com/mainFrame.do',
+    gims:'https://www.gims.go.kr/organ.do?org_cate_id=1', reb:'https://www.vworld.kr/dtld/developer/dtld_list_s001.do',
+    kcpra:'https://kcpra.or.kr/?act=board&bbs_code=sub0403', kidp:'https://designfirm.kidp.or.kr/search/list'
+  };
+  const BIZ_HEADS = {
+    etis:['[엔업] 신고번호/신고일자/휴업일자','[컨업] 신고번호/신고일자/휴업일자','사업자명','대표자','전화번호','팩스번호'],
+    ekacem:['종류','상호','등록일','등록번호','대표자','협회회원 구분/관리번호','기타'],
+    khba:['시도','상호명','대표자명','주소','전화번호','비고'],
+    kica:['등록번호','상호','대표자','소재지','전화번호','시공능력평가액(천원)','비고'],
+    keca:['등록번호','상호','대표자','소재지'],
+    ekffa:['번호','상호','대표자','주소','전화번호','등록업종'],
+    mesr:['업종','업체명','주소','대표자 (전화번호)'],
+    ftims:['연번','업체명','대표자','등록번호','사업종류','지역','주소지','전화번호','업등록일'],
+    rnd:['번호','기업명','연구소/전담부서명','규모','연구분야','구분','홍보제품'],
+    publicdesign:['NO','회사명','대표자명','소재지','전문인력','전문회사 신고일'],
+    fms1:['No','업체명','등록분야','대표자','소재지','전화번호','등록일자','등록상태'],
+    fms2:['No','업체명','등록분야','대표자','소재지','전화번호','등록일자','등록상태'],
+    gims:['번호','상호명','연락처','주소'],
+    reb:['상호','대표자','법인종류','자본금(천원)','전문인력','등록요건상태','영업소소재지','등록일','등록상태'],
+    kcpra:['상호','주소','전화번호','등록업종'],
+    kidp:['No.','분야','기업명','사업자등록번호','지역','전문인력수','조회수']
+  };
+  function switchBizTab(which) {
+    document.getElementById('bizSinglePanel').style.display = which === 'single' ? '' : 'none';
+    document.getElementById('bizAllPanel').style.display = which === 'all' ? '' : 'none';
+    document.getElementById('tabSingle').classList.toggle('active', which === 'single');
+    document.getElementById('tabAll').classList.toggle('active', which === 'all');
+  }
+  (function(){ const box=document.getElementById('allBizTypes'); if(box) box.innerHTML=BIZ_TYPES.map(t=>'<label class="fine-check"><input type="checkbox" class="all-biz-type" value="'+t[0]+'" checked> '+esc(t[1])+'</label>').join(''); })();
+  async function fetchBizData(type, name, page, opts) {
+    page = page || 1; opts = opts || {};
+    if (type === 'reb') {
+      if (!window.__rebData) {
+        const loadParts = async base => { const parts = await Promise.all([1,2,3,4,5,6,7,8].map(i => fetchJson(base + 'reb-gg-' + i + '.json', 30000))); return { date: parts[0].date, rows: parts.flatMap(x => x.rows) }; };
+        try { window.__rebData = await loadParts(''); } catch (e) { window.__rebData = await loadParts('https://porscher7791.github.io/Cons_gg/'); }
+      }
+      const q = name.replace(/\s/g, '');
+      const matched = window.__rebData.rows.filter(r => String(r[0]).replace(/\s/g, '').includes(q));
+      return { rows: matched.slice((page - 1) * 10, page * 10), total: String(matched.length), hasNext: matched.length > page * 10, debug: null, snapDate: window.__rebData.date };
+    }
+    const isFms = type === 'fms1' || type === 'fms2';
+    const maxTry = opts.retries != null ? opts.retries : (isFms ? 3 : 5);
+    let data = null, lastErr = null;
+    for (let i = 0; i < maxTry; i++) {
+      if (opts.cancelled && opts.cancelled()) throw new Error('cancelled');
+      if (i > 0) { if (opts.onRetry) opts.onRetry(i + 1, maxTry, isFms); await sleep(isFms ? 1000 * i : 400 * i); }
+      try {
+        data = await fetchJson('https://cons-gg.porscher7791.workers.dev/' + type + '?name=' + encodeURIComponent(name) + '&page=' + page, isFms ? 95000 : 30000);
+        if (!data.debug) break;
+      } catch (e) { lastErr = e; data = null; if (e && e.name === 'AbortError') lastErr.isTimeout = true; }
+    }
+    if (!data) throw lastErr || new Error('no response');
+    if (data.debug) { const e = new Error('upstream debug'); e.isUpstream = true; throw e; }
+    return data;
+  }
+  let bizPage = 1;
+  async function searchBiz(page) {
+    const type = document.getElementById('bizType').value;
+    const name = document.getElementById('bizName').value.trim();
+    const out = document.getElementById('bizResult'); const pager = document.getElementById('bizPager');
+    if (!name) { out.textContent = '업체명을 입력하세요.'; return; }
+    bizPage = Math.max(1, page);
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
+    try {
+      const data = await fetchBizData(type, name, bizPage, { onRetry: (n, max, isFms) => { out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>' + (isFms ? '원본 서버 응답이 느려 다시 시도 중입니다 (' + n + '/' + max + ')...' : '조회 중입니다...') + '</span></div>'; } });
+      const src = BIZ_SOURCE_URLS[type];
+      const sourceLink = src ? '<div class="table-meta"><span>출처: <a href="' + src + '" target="_blank" rel="noopener">' + src + '</a></span></div>' : '';
+      if (!data.rows || !data.rows.length) { out.innerHTML = '<div class="state-box empty">검색된 결과가 없습니다.</div>' + sourceLink; pager.style.display = 'none'; return; }
+      let html = sourceLink + (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + esc(data.total) + '개사</strong>' + (data.snapDate ? ' · ' + esc(data.snapDate) + ' 기준 저장 자료' : '') + '</span></div>' : '') +
+        '<div class="table-wrap"><table class="data-table"><thead><tr>' + BIZ_HEADS[type].map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
+      for (const row of data.rows) html += '<tr>' + row.map((c, ci) => {
+        if (type === 'reb' && ci === row.length - 1) return '<td style="color:' + (c === '등록완료' ? '#1565c0' : '#d32f2f') + ';font-weight:600">' + esc(c) + '</td>';
+        return '<td>' + esc(c) + '</td>';
+      }).join('') + '</tr>';
+      html += '</tbody></table></div>';
+      out.innerHTML = html; pager.style.display = 'flex';
+      document.getElementById('bizPageLabel').textContent = bizPage + '페이지';
+      document.getElementById('bizPrev').disabled = bizPage <= 1;
+      document.getElementById('bizNext').disabled = !data.hasNext;
+    } catch (e) { out.innerHTML = '<div class="state-box error">응답없음</div>'; pager.style.display = 'none'; }
+  }
+  /*PURE-BIZ*/
+  const normName = v => String(v || '').replace(/주식회사|\(주\)|㈜|\s/g, '').toLowerCase();
+  function normalizeBizRow(type, row) {
+    const heads = BIZ_HEADS[type] || [];
+    const pick = keys => { const i = heads.findIndex(h => keys.some(k => h.includes(k))); return i >= 0 ? String(row[i] == null ? '' : row[i]) : ''; };
+    return { name: pick(['상호','업체명','사업자명','기업명','회사명']), ceo: pick(['대표자']), addr: pick(['소재지','주소']),
+      regNo: pick(['등록번호','신고번호']), status: pick(['등록상태','등록요건상태']), bno: pick(['사업자등록번호','사업자 등록 번호']).replace(/[^0-9]/g, ''), raw: row };
+  }
+  function judgeSameBiz(norm, q) {
+    if (q.bno && norm.bno) return q.bno === norm.bno ? '사업자번호 일치' : '정보 불일치';
+    const nameEq = normName(norm.name) && normName(norm.name) === normName(q.name);
+    const ceoEq = q.ceo && norm.ceo && norm.ceo.replace(/\s/g,'').includes(q.ceo.replace(/\s/g,''));
+    const addrEq = q.addr && norm.addr && norm.addr.replace(/\s/g,'').includes(q.addr.replace(/\s/g,''));
+    if ((ceoEq || addrEq) && (nameEq || norm.name.includes(q.name))) return '추가 확인 필요';
+    if (nameEq || (norm.name && q.name && norm.name.includes(q.name))) return '동명 업체 가능';
+    if (!norm.name && !norm.ceo && !norm.addr) return '확인 불가';
+    return '추가 확인 필요';
+  }
+  function csvCell(v) { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }
+  /*/PURE-BIZ*/
+  let allState = null;
+  async function runAllTypes(types) {
+    const st = allState; let idx = 0;
+    const worker = async () => {
+      while (idx < types.length) {
+        if (st.cancelled) return;
+        const type = types[idx++];
+        st.results[type].status = '조회 중'; renderAllBiz();
+        try {
+          const data = await fetchBizData(type, st.q.name, 1, { retries: 1, cancelled: () => st.cancelled });
+          if (st.cancelled) { st.results[type].status = '조회 취소'; continue; }
+          st.results[type].data = data; st.results[type].rows = (data.rows || []).map(r => normalizeBizRow(type, r));
+          st.results[type].status = st.results[type].rows.length ? '검색 결과 있음' : '검색 결과 없음';
+          st.results[type].hasNext = !!data.hasNext; st.results[type].snapDate = data.snapDate || '';
+        } catch (e) {
+          st.results[type].status = st.cancelled || (e && e.message === 'cancelled') ? '조회 취소' : (e && e.isTimeout ? '서버 응답시간 초과' : '조회 오류');
+        }
+        st.results[type].checkedAt = new Date().toLocaleString('ko-KR');
+        renderAllBiz();
+      }
+    };
+    await Promise.allSettled([worker(), worker(), worker()]);
+    document.getElementById('allBtn').disabled = false;
+    document.getElementById('allCancelBtn').disabled = true;
+    document.getElementById('allRetryBtn').disabled = !Object.values(st.results).some(r => ['조회 오류','서버 응답시간 초과','조회 취소'].includes(r.status));
+    document.getElementById('allCsvBtn').disabled = false;
+    renderAllBiz();
+  }
+  async function searchAllBiz() {
+    const name = document.getElementById('allName').value.trim();
+    if (!name) { document.getElementById('allResult').textContent = '업체명을 입력하세요.'; return; }
+    const types = [...document.querySelectorAll('.all-biz-type:checked')].map(el => el.value);
+    if (!types.length) { document.getElementById('allResult').textContent = '조회 대상 업종을 선택하세요.'; return; }
+    allState = { cancelled: false, types, q: { name, ceo: document.getElementById('allCeo').value.trim(), addr: document.getElementById('allAddr').value.trim(), bno: document.getElementById('allBno').value.replace(/[^0-9]/g, '') }, results: {} };
+    types.forEach(t => allState.results[t] = { status: '미조회', rows: [] });
+    document.getElementById('allBtn').disabled = true;
+    document.getElementById('allCancelBtn').disabled = false;
+    document.getElementById('allRetryBtn').disabled = true;
+    document.getElementById('allCsvBtn').disabled = true;
+    renderAllBiz();
+    await runAllTypes(types);
+  }
+  function cancelAllBiz() { if (allState) { allState.cancelled = true; Object.values(allState.results).forEach(r => { if (r.status === '미조회' || r.status === '조회 중') r.status = '조회 취소'; }); renderAllBiz(); } }
+  async function retryFailedBiz() {
+    if (!allState) return;
+    const types = allState.types.filter(t => ['조회 오류','서버 응답시간 초과','조회 취소'].includes(allState.results[t].status));
+    if (!types.length) return;
+    allState.cancelled = false;
+    document.getElementById('allBtn').disabled = true; document.getElementById('allCancelBtn').disabled = false;
+    await runAllTypes(types);
+  }
+  function renderAllBiz() {
+    if (!allState) return;
+    const st = allState, vals = st.types.map(t => st.results[t]);
+    const done = vals.filter(r => !['미조회','조회 중'].includes(r.status)).length;
+    const hit = vals.filter(r => r.status === '검색 결과 있음').length;
+    const none = vals.filter(r => r.status === '검색 결과 없음').length;
+    const fail = vals.filter(r => ['조회 오류','서버 응답시간 초과'].includes(r.status)).length;
+    const running = vals.filter(r => ['미조회','조회 중'].includes(r.status)).length;
+    document.getElementById('allProgress').innerHTML = '<p style="margin:4px 0">총 ' + st.types.length + '개 업종 중 ' + done + '개 조회 완료<br>검색 결과 있음 ' + hit + '건 / 검색 결과 없음 ' + none + '건 / 조회 실패 ' + fail + '건 / 조회 중 ' + running + '건</p><div class="progress-wrap"><div class="progress-bar" style="width:' + (st.types.length ? Math.round(done / st.types.length * 100) : 0) + '%"></div></div>';
+    const onlyHit = document.getElementById('allOnlyHit').checked;
+    const order = [...st.types].sort((a, b) => (st.results[b].status === '검색 결과 있음') - (st.results[a].status === '검색 결과 있음'));
+    let html = '<div class="table-wrap"><table class="data-table"><thead><tr><th>업종</th><th>조회 상태</th><th>검색 결과</th><th>동일 업체 여부</th><th>상세보기</th><th>출처</th></tr></thead><tbody>';
+    for (const t of order) {
+      const r = st.results[t]; if (onlyHit && r.status !== '검색 결과 있음') continue;
+      const label = (BIZ_TYPES.find(x => x[0] === t) || [t, t])[1];
+      const judges = r.rows.length ? [...new Set(r.rows.map(n => judgeSameBiz(n, st.q)))].join(', ') : (r.status === '검색 결과 없음' ? '미확인' : '확인 불가');
+      html += '<tr><td>' + esc(label) + (r.snapDate ? '<br><span class="note-small">' + esc(r.snapDate) + ' 기준 저장 자료</span>' : '') + '</td><td>' + esc(r.status) + '</td><td>' +
+        (r.rows.length ? r.rows.length + '건' + (r.hasNext ? ' (추가 페이지 있음)' : '') : '-') + '</td><td>' + esc(judges) + '</td><td>' +
+        (r.rows.length ? '<button type="button" class="btn btn-outline btn-sm" onclick="toggleAllDetail(\'' + t + '\')">보기</button>' : (['조회 오류','서버 응답시간 초과'].includes(r.status) ? '재조회 버튼 이용' : '-')) + '</td>' +
+        '<td><a href="' + BIZ_SOURCE_URLS[t] + '" target="_blank" rel="noopener">원본 사이트</a>' + (r.checkedAt ? '<br><span class="note-small">' + esc(r.checkedAt) + '</span>' : '') + '</td></tr>' +
+        '<tr id="allDetail-' + t + '" style="display:none"><td colspan="6"></td></tr>';
+    }
+    html += '</tbody></table></div>';
+    document.getElementById('allResult').innerHTML = html;
+  }
+  function toggleAllDetail(type) {
+    const row = document.getElementById('allDetail-' + type); const r = allState.results[type];
+    if (row.style.display !== 'none') { row.style.display = 'none'; return; }
+    row.style.display = '';
+    let html = '<div class="table-wrap"><table class="data-table"><thead><tr>' + BIZ_HEADS[type].map(h => '<th>' + esc(h) + '</th>').join('') + '<th>동일 업체 검토</th></tr></thead><tbody>';
+    r.rows.forEach((n, i) => { html += '<tr>' + n.raw.map(c => '<td>' + esc(c) + '</td>').join('') + '<td>' + esc(judgeSameBiz(n, allState.q)) + '</td></tr>'; });
+    html += '</tbody></table></div>';
+    if (r.hasNext) html += '<p class="note-small">추가 페이지가 있습니다. 전체 확인은 업종별 개별조회에서 다음 페이지를 조회하세요.</p>';
+    row.querySelector('td').innerHTML = html;
+  }
+  function downloadAllCsv() {
+    if (!allState) return;
+    const st = allState;
+    const lines = [['검색 업체명','조회 업종','조회 상태','검색된 업체명','대표자명','소재지','등록번호','등록 상태','동일 업체 검토 결과','조회일시','자료 출처'].map(csvCell).join(',')];
+    for (const t of st.types) {
+      const r = st.results[t], label = (BIZ_TYPES.find(x => x[0] === t) || [t, t])[1];
+      if (!r.rows.length) lines.push([st.q.name, label, r.status, '', '', '', '', '', '확인 불가', r.checkedAt || '', BIZ_SOURCE_URLS[t]].map(csvCell).join(','));
+      else r.rows.forEach(n => lines.push([st.q.name, label, r.status, n.name, n.ceo, n.addr, n.regNo, n.status, judgeSameBiz(n, st.q), r.checkedAt || '', BIZ_SOURCE_URLS[t]].map(csvCell).join(',')));
+    }
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '겸업통합조회.csv'; a.click(); URL.revokeObjectURL(a.href);
+  }
+
+
+
+  /*PURE-FINE*/
+  function fineInterpRate(rates, amt) {
+    if (rates[0] === rates[1] && rates[1] === rates[2] && rates[2] === rates[3]) return rates[0];
+    const bounds = [0, 50000000, 100000000, 500000000, 3000000000];
+    if (amt <= bounds[1]) return rates[0];
+    if (amt >= bounds[4]) return rates[3];
+    let i = 1; for (let k = 1; k < 4; k++) if (amt <= bounds[k + 1]) { i = k; break; }
+    const loB = bounds[i], hiB = bounds[i + 1], loR = rates[i - 1], hiR = rates[i];
+    const rate = loR + (amt - loB) * (hiR - loR) / (hiB - loB);
+    return Math.trunc(rate * 1000) / 1000;
+  }
+  function fineBase(rates, amt) {
+    const rate = fineInterpRate(rates, amt);
+    let base = Math.floor(amt * rate / 100 / 1000) * 1000;
+    const bounds = [0, 50000000, 100000000, 500000000, 3000000000];
+    if (!(rates[0] === rates[3])) {
+      let i = 3; for (let k = 0; k < 4; k++) if (amt <= bounds[k + 1]) { i = k; break; }
+      const cap = bounds[i + 1] * rates[i] / 100;
+      if (base > cap) base = Math.floor(cap / 1000) * 1000;
+    }
+    return { rate, base };
+  }
+  function fineAdjust(base, downCnt, upCnt, months, legalCap) {
+    const unit = months === 1 ? 10000000 : 20000000;
+    const limit = Math.floor(base / 2 / 1000) * 1000;
+    const downAmt = Math.min(downCnt * unit, limit);
+    const upAmt = Math.min(upCnt * unit, limit);
+    let final = base - downAmt + upAmt;
+    if (legalCap != null && final > legalCap) final = Math.floor(legalCap / 1000) * 1000;
+    if (final < 0) final = 0;
+    return { unit, limit, downAmt, upAmt, final };
+  }
+  function fineVersionForEnd(endDate) {
+    if (!endDate) return 'current';
+    if (endDate < '2026-06-23') return 'old';
+    if (endDate < '2027-01-23') return 'current';
+    return 'future';
+  }
+  /*/PURE-FINE*/
+  const FINE_VERSIONS = {
+    old: { label: '종전 기준', eff: '2026.6.23. 시행 전 (별표 6 <개정 2025.6.2.>)' },
+    current: { label: '현행 기준', eff: '2026.6.23. 시행 (대통령령 제36437호)' },
+    future: { label: '개정 예정 기준', eff: '2027.1.23. 시행 (대통령령 제36698호, 2026.9.22. 공포)' }
+  };
+  // months/rates: [종전, 현행·예정] — 별표 6 제2호나목
+  const fineData = [
+    { id:'na1', act:'법 제16조를 위반하여 건설공사를 도급 또는 하도급 받은 경우', law:'법 제82조제2항제1호', old:[8,[30,24,16,8]], cur:[8,[30,24,16,8]] },
+    { id:'na2', act:'법 제28조의2제1항을 위반하여 건설공사를 직접 시공하지 않은 경우', law:'법 제82조제2항제2호', old:[6,[24,18,12,6]], cur:[6,[24,18,12,6]] },
+    { id:'na3a', act:'법 제25조제2항을 위반하여 건설사업자가 아닌 자에게 하도급한 경우', law:'법 제82조제2항제3호', old:[6,[24,18,12,6]], cur:[10,[27,27,27,27]] },
+    { id:'na3b', act:'법 제25조제2항을 위반하여 해당 업종을 등록하지 않은 건설사업자에게 하도급한 경우', law:'법 제82조제2항제3호', old:[6,[24,18,12,6]], cur:[8,[24,24,24,24]] },
+    { id:'na4', act:'법 제29조제1항을 위반하여 도급받은 건설공사의 전부 또는 주요 부분의 대부분을 하도급한 경우', law:'법 제82조제2항제3호', old:[8,[30,24,16,8]], cur:[12,[30,30,30,30]], note:'종전은 1인 하도급 8개월·2인 이상 6개월로 구분됨(여기서는 1인 기준 표시, 담당자 확인 필요)' },
+    { id:'na5', act:'법 제29조제2항을 위반하여 도급받은 전문공사를 하도급한 경우', law:'법 제82조제2항제3호', old:[4,[16,12,8,4]], cur:[8,[24,24,24,24]] },
+    { id:'na6a', act:'법 제29조제3항을 위반하여 건설사업자가 아닌 자에게 다시 하도급한 경우', law:'법 제82조제2항제3호', old:[6,[24,18,12,6]], cur:[12,[30,30,30,30]] },
+    { id:'na6b', act:'법 제29조제3항을 위반하여 해당 업종을 등록하지 않은 건설사업자에게 다시 하도급한 경우', law:'법 제82조제2항제3호', old:[6,[24,18,12,6]], cur:[10,[27,27,27,27]] },
+    { id:'na6c', act:'법 제29조제3항을 위반하여 해당 업종을 등록한 건설사업자에게 다시 하도급한 경우', law:'법 제82조제2항제3호', old:[4,[16,12,8,4]], cur:[8,[24,24,24,24]] },
+    { id:'na7', act:'법 제29조제4항을 위반하여 1건 공사금액 10억원 미만 건설공사의 일부를 종합공사업종 등록 건설사업자에게 하도급한 경우', law:'법 제82조제2항제3호', old:[4,[16,12,8,4]], cur:[8,[24,24,24,24]] },
+    { id:'na8', act:'법 제29조제5항을 위반하여 도급받은 종합공사를 하도급한 경우', law:'법 제82조제2항제3호', old:[4,[16,12,8,4]], cur:[8,[24,24,24,24]] },
+    { id:'na9', act:'법 제47조제2항에 따른 공사금액의 하한에 미달하는 공사를 도급받은 경우', law:'법 제82조제2항제4호', old:[6,[24,18,12,6]], cur:[6,[24,18,12,6]] },
+    { id:'na10', act:'법 제29조의2제1항 하수급인 관리의무 미이행 (하수급인 처분 + 지시·공모 확인된 경우)', law:'법 제82조제2항제6호', old:[8,[30,24,16,8]], cur:[8,[30,24,16,8]] },
+    { id:'na11', act:'법 제29조의3제5항을 위반하여 하도급 참여제한 중인 건설사업자에게 하도급한 경우', law:'법 제82조제2항제7호', old:[4,[16,12,8,4]], cur:[4,[16,12,8,4]] },
+    { id:'na12', act:'법 제29조의3제5항을 위반하여 하도급 참여제한 기간 중에 하도급을 받은 경우', law:'법 제82조제2항제7호', old:[8,[30,24,16,8]], cur:[8,[30,24,16,8]] }
+  ];
+  const FINE_RESTRICT = [
+    '과징금 부과처분을 받은 날부터 3년 이내에 다시 같은 위반행위를 하였는가 (별표 6 제1호라목)',
+    '부과받은 과징금을 내지 않은 상태에서 법 제82조 처분 대상 위반행위를 하였는가 (별표 6 제1호라목)',
+    '최근 1년 이내 같은 위반행위로 행정처분을 받은 사실이 있는가 (차수 가중 검토, 별표 6 제1호가목)',
+    '건설사고·부실시공 등 영업정지 의무처분에 해당하는가 (별표 6 제2호나목 비고 1)',
+    '감경 제외 대상인가 (법 제38조의2 위반 등, 별표 6 제1호마목)'
+  ];
+  let fineVersionManual = false, fineCopyText = '';
+  function fineAutoVersion() {
+    if (fineVersionManual) return;
+    document.getElementById('fineVersion').value = fineVersionForEnd(document.getElementById('fineEnd').value);
+    buildFineTypes();
+  }
+  function buildFineTypes() {
+    const sel = document.getElementById('fineType'); const prev = sel.value;
+    sel.innerHTML = fineData.map((d, i) => '<option value="' + i + '">' + (i + 1) + '. ' + esc(d.act) + '</option>').join('');
+    sel.value = prev !== '' && fineData[Number(prev)] ? prev : 3;
+    document.getElementById('fineSelfReport').disabled = document.getElementById('fineVersion').value !== 'future';
+    if (document.getElementById('fineSelfReport').disabled) document.getElementById('fineSelfReport').checked = false;
+  }
+  (function(){
+    document.getElementById('fineRestrict').innerHTML = FINE_RESTRICT.map((t, i) =>
+      '<div class="form-field" style="margin-top:8px"><label class="form-label" for="fineR' + i + '">' + esc(t) + '</label>' +
+      '<select id="fineR' + i + '" class="form-select" onchange="calcFine()"><option value="unknown">미확인</option><option value="no">미해당</option><option value="yes">해당</option></select></div>').join('');
+    buildFineTypes();
+  })();
+  function calcFine() {
+    const ver = document.getElementById('fineVersion').value;
+    const d = fineData[Number(document.getElementById('fineType').value)] || fineData[0];
+    const spec = ver === 'old' ? d.old : d.cur;
+    const months = spec[0], rates = spec[1];
+    const flat = rates[0] === rates[3];
+    document.getElementById('fineLaw').innerHTML = '처분 근거: <strong>' + esc(d.law) + '</strong> · 기본 영업정지 <strong>' + months + '개월</strong><br>' +
+      (flat ? '과징금 비율: 금액과 관계없이 일률 <strong>' + rates[0] + '%</strong>' : '과징금 비율 — 5천만원 이하 ' + rates[0] + '% · 1억원 ' + rates[1] + '% · 5억원 ' + rates[2] + '% · 30억원 이상 ' + rates[3] + '% (직선보간)') +
+      '<br>적용 법령: ' + esc(FINE_VERSIONS[ver].label) + ' · ' + esc(FINE_VERSIONS[ver].eff) + (d.note && ver === 'old' ? '<br>※ ' + esc(d.note) : '');
+    const amtInput = document.getElementById('fineAmt');
+    const amt = Number(amtInput.value.replace(/[^0-9]/g, ''));
+    amtInput.value = amt ? amt.toLocaleString('ko-KR') : '';
+    const out = document.getElementById('fineResult');
+    const won = n => n.toLocaleString('ko-KR') + '원';
+    const r = FINE_RESTRICT.map((_, i) => document.getElementById('fineR' + i).value);
+    const restrictLabel = r.some(v => v === 'yes') ? '해당' : (r.some(v => v === 'unknown') ? '미확인' : '미해당');
+    if (!amt) { out.textContent = '도급·하도급·재하도급 금액을 입력하세요.'; fineCopyText = ''; return; }
+    const fb = fineBase(rates, amt);
+    const legalCap = Math.floor(amt * 0.30 / 1000) * 1000;
+    const noDown = r[4] === 'yes';
+    const downCnt = noDown ? 0 : document.querySelectorAll('.fine-down:checked:not(:disabled)').length;
+    const upCnt = document.querySelectorAll('.fine-up:checked').length;
+    const adj = fineAdjust(fb.base, downCnt, upCnt, months, legalCap);
+    const blocked = r[0] === 'yes' || r[1] === 'yes' || r[3] === 'yes';
+    const rows = [
+      ['위반행위', d.act], ['적용 법령', FINE_VERSIONS[ver].label + ' (' + FINE_VERSIONS[ver].eff + ')'],
+      ['처분 근거', d.law], ['기본 영업정지', months + '개월'],
+      ['과징금 부과 제한', restrictLabel + (r[2] === 'yes' ? ' · 최근 1년 동일 위반: 차수 가중 별도 검토' : '') + (noDown ? ' · 감경 제외 적용' : '')],
+      ['산정 대상 금액', won(amt)], ['적용 과징금 비율', fb.rate + '%' + (flat ? ' (정률)' : ' (직선보간, 소수 셋째 자리)')],
+      ['기본 과징금', won(fb.base)],
+      ['감경사유', downCnt + '건 · -' + won(adj.downAmt) + ' (사유당 ' + won(adj.unit) + ', 한도 ' + won(adj.limit) + ')'],
+      ['가중사유', upCnt + '건 · +' + won(adj.upAmt) + ' (사유당 ' + won(adj.unit) + ', 한도 ' + won(adj.limit) + ')'],
+      ['법정 상한', won(legalCap) + ' (도급·하도급금액의 30%, 법 제82조제2항)'],
+      ['예상 과징금', blocked ? '산정 중단 (부과 제한 해당)' : won(adj.final) + (restrictLabel === '미확인' ? ' (참고용 기본 산정 — 부과 가능 여부 미확정)' : '')]
+    ];
+    fineCopyText = rows.map(x => x[0] + ': ' + x[1]).join('\n');
+    let html = '';
+    if (blocked) html += '<div class="state-box error" style="margin-bottom:10px">과징금 부과 제한사항에 해당합니다. 관련 법령에 따른 영업정지처분 대상 여부를 검토하시기 바랍니다.<br><span class="note-small">근거: 시행령 별표 6 제1호라목, 제2호나목 비고 1</span></div>';
+    if (!blocked && restrictLabel === '미확인') html += '<div class="state-box empty" style="margin-bottom:10px">처분이력 등이 미확인 상태입니다. 아래 금액은 참고용 기본 산정금액이며 과징금 부과 가능 여부를 확정하지 않습니다.</div>';
+    if (downCnt && upCnt) html += '<p class="note-small">감경·가중 동시 해당: 각 사유 금액을 기본액 1/2 한도 안에서 각각 적용해 합산했습니다. 적용 순서·인정 여부는 담당자 추가 검토가 필요합니다.</p>';
+    html += '<div class="table-wrap"><table class="data-table"><tbody>' + rows.map(x => '<tr><th style="text-align:left;white-space:nowrap">' + esc(x[0]) + '</th><td>' + esc(x[1]) + '</td></tr>').join('') + '</tbody></table></div>';
+    out.innerHTML = html;
+  }
+  function copyFineResult() {
+    if (!fineCopyText) { alert('먼저 금액을 입력해 계산하세요.'); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(fineCopyText).then(() => alert('계산내역을 복사했습니다.'));
+  }
+  calcFine();
+
+
+  const CAP = [
+    ['토목공사업',500000000,1000000000],['건축공사업',350000000,700000000],['토목건축공사업',850000000,1700000000],
+    ['산업ㆍ환경설비공사업',850000000,1700000000],['조경공사업',500000000,1000000000],
+    ['지반조성ㆍ포장공사업',150000000,150000000],['실내건축공사업',150000000,150000000],
+    ['금속ㆍ창호ㆍ지붕ㆍ건축물조립공사업',150000000,150000000],['도장ㆍ습식ㆍ방수ㆍ석공사업',150000000,150000000],
+    ['조경식재ㆍ시설물공사업',150000000,150000000],['철근ㆍ콘크리트공사업',150000000,150000000],
+    ['구조물해체ㆍ비계공사업',150000000,150000000],['상ㆍ하수도설비공사업',150000000,150000000],
+    ['철도ㆍ궤도공사업',150000000,300000000],['철강구조물공사업',150000000,300000000],
+    ['수중ㆍ준설공사업',150000000,150000000],['승강기ㆍ삭도공사업',150000000,150000000],
+    ['기계설비ㆍ가스공사업',150000000,150000000],['가스ㆍ난방공사업',0,0],['시설물유지관리업',200000000,200000000]
+  ];
+  (function(){ const box=document.getElementById('capBizList'); if(box) box.innerHTML=CAP.map((c,i)=>'<label class="fine-check"><input type="checkbox" class="cap-biz" value="'+i+'" onchange="calcCap()"> '+c[0]+'</label>').join(''); })();
+  function calcCap(){
+    const indiv=document.getElementById('capType').value==='indiv';
+    const picked=[...document.querySelectorAll('.cap-biz:checked')].map(el=>CAP[+el.value]);
+    let need=picked.reduce((sum,c)=>sum+(indiv?c[2]:c[1]),0);
+    const vals=picked.map(c=>indiv?c[2]:c[1]).filter(v=>v>0);
+    const minNeed=vals.length?Math.min(...vals):0;
+    const halfAmt=(picked.length>=2&&minNeed)?minNeed/2:0;
+    need-=halfAmt;
+    const amtEl=document.getElementById('capAmt');
+    const raw=amtEl.value.replace(/[^0-9]/g,'');
+    amtEl.value=raw?Number(raw).toLocaleString('ko-KR'):'';
+    const amt=Number(raw||0);
+    const out=document.getElementById('capResult');
+    const won=n=>n.toLocaleString('ko-KR')+'원';
+    if(!picked.length){ out.innerHTML='보유 업종을 선택하세요.'; return; }
+    let detail=picked.map(c=>c[0]+' '+won(indiv?c[2]:c[1])).join(' + '); if(halfAmt) detail+=' − 특례에 따른 2/1 감경 '+won(halfAmt);
+    if(!need){ out.innerHTML='선택 업종은 자본금 기준이 없습니다.'; return; }
+    if(!amt){ out.innerHTML=detail+'<br>합산 기준: <b>'+won(need)+' 이상</b>'; return; }
+    if(amt>=need) out.innerHTML=detail+'<br>합산 기준 <b>'+won(need)+'</b> · 입력 <b>'+won(amt)+'</b> → <b style="color:#0a7a33">충족</b> (초과 '+won(amt-need)+')';
+    else out.innerHTML=detail+'<br>합산 기준 <b>'+won(need)+'</b> · 입력 <b>'+won(amt)+'</b> → <b style="color:#c00">미달</b> (부족 '+won(need-amt)+')';
+  }
