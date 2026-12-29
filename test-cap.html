@@ -57,7 +57,7 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:0 18px 30px
 <section class="card">
 <div class="card-h"><h2>1. 항목 붙여넣기</h2><span class="hint">엑셀 복사(탭 구분)·PDF 텍스트·직접 입력 모두 가능</span></div>
 <div class="card-b">
-<p class="note">한 줄에 <b>항목명 + 금액</b>이 오게 붙여넣으세요. 쉼표, 괄호 음수 <b>(1,000)</b>, <b>△1,000</b>도 읽습니다. 금액이 여러 열이면 <b>첫 번째 금액</b>을 사용합니다.</p>
+<p class="note">한 줄에 <b>항목명 + 금액</b>이 오게 붙여넣으세요. 쉼표, 괄호 음수 <b>(1,000)</b>, <b>△1,000</b>도 읽습니다. 계정과목 코드가 있으면 제외하고 <b>줄 끝 금액</b>을 사용합니다.</p>
 <div class="drop" id="drop" tabindex="0" role="button" aria-label="이미지 선택">
 <b>재무제표 이미지 올리기</b> — 클릭해 파일 선택, 여기로 끌어다 놓기, 또는 화면에서 Ctrl+V 붙여넣기
 <small>이미지는 서버로 전송·저장되지 않습니다. 글자 인식(OCR)은 이 브라우저 안에서만 실행됩니다. 업체명·사업자번호는 가리고 금액 부분만 올리세요.</small>
@@ -137,20 +137,20 @@ function classify(label){
 }
 function kindName(k){return{asset:'총자산',debt:'총부채',capital:'자본(참고)',bad:'부실자산 후보',badTotal:'부실자산 합계(참고)',other:'겸업자본',assetPart:'자산 세부',debtPart:'부채 세부',etc:'기타'}[k]}
 function parseAmount(line){
- var m=line.match(/\(?\s*[△▲-]?\s*\d[\d,]*\s*\)?\s*(억원|백만원|천원|만원|원)?/g);
- if(!m)return null;
- for(var i=0;i<m.length;i++){
-   var raw=m[i].trim();
+ var re=/\(?\s*[△▲-]?\s*\d[\d,]*\s*\)?\s*(억원|백만원|천원|만원|원)?/g;
+ var m,last=null;
+ while((m=re.exec(line))!==null){
+   var raw=m[0].trim();
    if(!/\d/.test(raw))continue;
    var neg=/^\(|△|▲|^-/.test(raw);
    var unit=1;
    if(/억원$/.test(raw))unit=100000000;else if(/백만원$/.test(raw))unit=1000000;
    else if(/만원$/.test(raw))unit=10000;else if(/천원$/.test(raw))unit=1000;
    var num=Number(raw.replace(/[^\d]/g,''));
-   if(!num&&num!==0)continue;
-   return{value:(neg?-num:num)*unit,raw:raw,hasUnit:unit!==1,index:line.indexOf(m[i])};
+   if(isNaN(num))continue;
+   last={value:(neg?-num:num)*unit,raw:raw,hasUnit:unit!==1,index:m.index};
  }
- return null;
+ return last;
 }
 function detectUnit(text){
  if(/단위\s*[:：]?\s*백만원|\(백만원\)/.test(text))return 1000000;
@@ -170,7 +170,7 @@ function parsePaste(){
    var a=parseAmount(t);
    if(!a){badLines.push(t);return}
    var label=t.slice(0,a.index).replace(/[\t:：|]+$/,'').trim();
-   label=label.replace(/^[0-9]+[.)]\s*/,'').replace(/^[-·•]\s*/,'');
+   label=label.replace(/\s+\d{3}$/,'').replace(/^[0-9]+[.)]\s*/,'').replace(/^[-·•]\s*/,'');
    if(!label){badLines.push(t);return}
    var kind=classify(label);
    rows.push({label:label,amount:a.value*(a.hasUnit?1:baseUnit),kind:kind,deduct:kind==='bad'||kind==='other'});
