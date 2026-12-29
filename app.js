@@ -20,7 +20,14 @@
       const d = new Date(sd); d.setDate(d.getDate() + i);
       if (d.getDay() !== 0 && d.getDay() !== 6) weekdays++;
     }
-    out.innerHTML = (includeFirst ? '초일 산입' : '초일 불산입') + ' 기준 기간: <b>' + period + '일</b><br>주말 제외: 약 <b>' + weekdays + '일</b> (공휴일 미반영)';
+    const effStart = new Date(sd); if (!includeFirst) effStart.setDate(effStart.getDate() + 1);
+    const endEx = new Date(ed); endEx.setDate(endEx.getDate() + 1);
+    const addMonths = (d, m) => { const r = new Date(d); const day0 = r.getDate(); r.setDate(1); r.setMonth(r.getMonth() + m); const last = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate(); r.setDate(Math.min(day0, last)); return r; };
+    let months = 0;
+    while (addMonths(effStart, months + 1) <= endEx) months++;
+    const remDays = Math.round((endEx - addMonths(effStart, months)) / 86400000);
+    const mdText = months > 0 ? months + '개월 ' + remDays + '일' : remDays + '일';
+    out.innerHTML = (includeFirst ? '초일 산입' : '초일 불산입') + ' 기준 기간: <b>' + period + '일</b> (' + mdText + ')<br>주말 제외: 약 <b>' + weekdays + '일</b> (공휴일 미반영)';
   }
   function addDays() {
     const b = document.getElementById('baseDate').value;
