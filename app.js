@@ -244,13 +244,16 @@
       if (data.error) { out.innerHTML = '<div class="state-box error">' + esc(data.error) + '</div>'; return; }
       if (!data.items || !data.items.length) { out.innerHTML = '<div class="state-box empty">검색된 후보가 없습니다. 법인명 표기를 확인하세요.</div>'; return; }
       let html = '<div class="table-meta"><span>출처: ' + esc(data.source || '금융위원회 기업기본정보') + ' · 조회일시 ' + esc(new Date(data.checkedAt || Date.now()).toLocaleString('ko-KR')) + '</span></div>';
-      html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>법인명</th><th>대표자</th><th>사업자등록번호</th><th>법인등록번호</th><th>주소</th><th>설립일</th><th>선택</th></tr></thead><tbody>';
+      html += '<p style="margin:6px 0;">동명 법인이 있을 수 있으니 대표자·주소를 확인하고 선택하세요.</p>';
       for (const it of data.items) {
         const bzno = String(it.bzno || '').replace(/[^0-9]/g, '');
-        html += '<tr><td>' + esc(it.corpNm) + '</td><td>' + esc(it.enpRprFnm) + '</td><td>' + esc(bzno) + '</td><td>' + esc(it.crno) + '</td><td>' + esc(it.enpBsadr) + '</td><td>' + esc(it.enpEstbDt) + '</td>' +
-          '<td>' + (bzno.length === 10 ? '<button type="button" class="btn btn-outline btn-sm" onclick="pickCorp(\'' + bzno + '\')">상태조회</button>' : '번호 없음') + '</td></tr>';
+        const bznoFmt = bzno.length === 10 ? bzno.slice(0,3)+'-'+bzno.slice(3,5)+'-'+bzno.slice(5) : bzno;
+        html += '<div style="border:1px solid #d7e0ec;border-radius:10px;padding:12px;margin:8px 0;">' +
+          '<div style="font-weight:700;font-size:1rem;">' + esc(it.corpNm) + '</div>' +
+          '<div style="color:#445;font-size:.9rem;margin-top:4px;line-height:1.5;">대표자 ' + esc(it.enpRprFnm || '-') + ' · 사업자 ' + esc(bznoFmt || '-') + '<br>법인 ' + esc(it.crno || '-') + (it.enpEstbDt ? ' · 설립 ' + esc(it.enpEstbDt) : '') + '<br>' + esc(it.enpBsadr || '') + '</div>' +
+          (bzno.length === 10 ? '<button type="button" class="btn btn-primary btn-block" style="margin-top:10px;" onclick="pickCorp(\'' + bzno + '\')">이 업체 상태조회</button>' : '<div style="margin-top:8px;color:#c00;">사업자번호 없음</div>') +
+          '</div>';
       }
-      html += '</tbody></table></div><p style="margin:6px 0;">동명 법인이 있을 수 있으니 대표자·주소를 확인하고 선택하세요.</p>';
       out.innerHTML = html;
     } catch (e) { out.innerHTML = '<div class="state-box error">응답없음</div>'; }
   }
