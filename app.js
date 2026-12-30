@@ -690,7 +690,7 @@
       '<button type="button" data-v="no" class="on-no" onclick="setFineR(' + i + ',\'no\')">미해당</button></div></div>').join('');
     buildFineTypes();
   })();
-  function setFineR(i, v) { document.getElementById('fineR' + i).value = v; document.querySelectorAll('#fineT' + i + ' button').forEach(b => b.className = b.dataset.v === v ? 'on-' + v : ''); calcFine(); }
+  function setFineR(i, v) { document.getElementById('fineR' + i).value = v; document.querySelectorAll('#fineT' + i + ' button').forEach(b => b.className = b.dataset.v === v ? 'on-' + v : ''); calcFine(); if (v === 'yes' && (i === 0 || i === 1 || i === 3)) alert('과징금 부과 불가, 영업정지 처분 대상입니다'); }
   function calcFine() {
     const ver = document.getElementById('fineVersion').value;
     const d = fineData[Number(document.getElementById('fineType').value)] || fineData[0];
@@ -707,6 +707,8 @@
     const won = n => n.toLocaleString('ko-KR') + '원';
     const r = FINE_RESTRICT.map((_, i) => document.getElementById('fineR' + i).value);
     const restrictLabel = r.some(v => v === 'yes') ? '해당' : '미해당';
+    const blocked = r[0] === 'yes' || r[1] === 'yes' || r[3] === 'yes';
+    if (blocked) { out.innerHTML = '<div class="state-box error">과징금 부과 불가, 영업정지 처분 대상입니다<br><span class="note-small">근거: 시행령 별표 6 제1호라목, 제2호나목 비고 1</span></div>'; fineCopyText = '과징금 부과 불가, 영업정지 처분 대상입니다'; return; }
     if (!amt) { out.textContent = '도급·하도급·재하도급 금액을 입력하세요.'; fineCopyText = ''; return; }
     const fb = fineBase(rates, amt);
     const legalCap = Math.floor(amt * 0.30 / 1000) * 1000;
@@ -714,7 +716,6 @@
     const downCnt = noDown ? 0 : document.querySelectorAll('.fine-down:checked:not(:disabled)').length;
     const upCnt = document.querySelectorAll('.fine-up:checked').length;
     const adj = fineAdjust(fb.base, downCnt, upCnt, months, legalCap);
-    const blocked = r[0] === 'yes' || r[1] === 'yes' || r[3] === 'yes';
     const rows = [
       ['위반행위', d.act], ['적용 법령', FINE_VERSIONS[ver].label + ' (' + FINE_VERSIONS[ver].eff + ')'],
       ['처분 근거', d.law], ['기본 영업정지', months + '개월'],
