@@ -752,6 +752,16 @@
     ['기계설비ㆍ가스공사업',150000000,150000000],['가스ㆍ난방공사업',0,0],['시설물유지관리업',200000000,200000000]
   ];
   (function(){ const box=document.getElementById('capBizList'); if(box) box.innerHTML=CAP.map((c,i)=>'<label class="fine-check"><input type="checkbox" class="cap-biz" value="'+i+'" onchange="calcCap()"> '+c[0]+'</label>').join(''); })();
+  function openCapTest(){
+    const indiv=document.getElementById('capType').value==='indiv';
+    const picked=[...document.querySelectorAll('.cap-biz:checked')].map(el=>CAP[+el.value]);
+    let need=picked.reduce((sum,c)=>sum+(indiv?c[2]:c[1]),0);
+    const vals=picked.map(c=>indiv?c[2]:c[1]).filter(v=>v>0);
+    const minNeed=vals.length?Math.min(...vals):0;
+    if(picked.length>=2&&minNeed) need-=minNeed/2;
+    const url='test-cap.html'+(need>0?'?need='+Math.round(need):'');
+    window.open(url,'_blank','noopener');
+  }
   function calcCap(){
     const indiv=document.getElementById('capType').value==='indiv';
     const picked=[...document.querySelectorAll('.cap-biz:checked')].map(el=>CAP[+el.value]);
