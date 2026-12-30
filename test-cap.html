@@ -108,7 +108,7 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:0 18px 30px
 <button class="btn sub" type="button" onclick="loadSample(2)">기업진단 예시</button>
 <button class="btn orange" type="button" onclick="parseAll()">붙여넣은 내용 읽기</button>
 </div>
-<p class="hint" style="margin-top:9px">※ 각 칸에 “(단위: 천원)” 같은 단위 표기가 있으면 그 칸의 단위를 자동으로 맞춥니다. 운영페이지 조회 5의 업종별 기준과 연결하는 것은 다음 단계입니다.</p>
+<p class="hint" style="margin-top:9px">※ 각 칸에 “(단위: 천원)” 같은 단위 표기가 있으면 그 칸의 단위를 자동으로 맞춥니다. 운영페이지 조회 5에서 선택한 기준자본금이 자동으로 넘어옵니다.</p>
 </div>
 </section>
 
@@ -413,6 +413,7 @@ async function runOcr(file){
  }catch(err){ocrEl.textContent='인식에 실패했습니다. 인터넷 연결을 확인하고 다른 이미지로 다시 시도하세요.'}
  finally{ocrBusy=false}
 }
+(function(){var q=new URLSearchParams(location.search).get('need');var n=Number(String(q||'').replace(/[^0-9]/g,''));if(n>0)document.getElementById('need').value=n.toLocaleString('ko-KR');})();
 document.getElementById('need').addEventListener('input',calc);
 ['unitBs','unitIs','unitNotes'].forEach(function(id){document.getElementById(id).addEventListener('change',parseAll)});
 </script>
