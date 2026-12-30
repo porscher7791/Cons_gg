@@ -684,11 +684,10 @@
   (function(){
     document.getElementById('fineRestrict').innerHTML = FINE_RESTRICT.map((t, i) =>
       '<div class="form-field" style="margin-top:12px"><label class="form-label">' + esc(t) + '</label>' +
-      '<select id="fineR' + i + '" style="display:none"><option value="unknown">미확인</option><option value="no">미해당</option><option value="yes">해당</option></select>' +
+      '<select id="fineR' + i + '" style="display:none"><option value="no" selected>미해당</option><option value="yes">해당</option></select>' +
       '<div class="fine-toggle" id="fineT' + i + '">' +
       '<button type="button" data-v="yes" onclick="setFineR(' + i + ',\'yes\')">해당</button>' +
-      '<button type="button" data-v="no" onclick="setFineR(' + i + ',\'no\')">미해당</button>' +
-      '<button type="button" data-v="unknown" class="on-unknown" onclick="setFineR(' + i + ',\'unknown\')">미확인</button></div></div>').join('');
+      '<button type="button" data-v="no" class="on-no" onclick="setFineR(' + i + ',\'no\')">미해당</button></div></div>').join('');
     buildFineTypes();
   })();
   function setFineR(i, v) { document.getElementById('fineR' + i).value = v; document.querySelectorAll('#fineT' + i + ' button').forEach(b => b.className = b.dataset.v === v ? 'on-' + v : ''); calcFine(); }
@@ -707,7 +706,7 @@
     const out = document.getElementById('fineResult');
     const won = n => n.toLocaleString('ko-KR') + '원';
     const r = FINE_RESTRICT.map((_, i) => document.getElementById('fineR' + i).value);
-    const restrictLabel = r.some(v => v === 'yes') ? '해당' : (r.some(v => v === 'unknown') ? '미확인' : '미해당');
+    const restrictLabel = r.some(v => v === 'yes') ? '해당' : '미해당';
     if (!amt) { out.textContent = '도급·하도급·재하도급 금액을 입력하세요.'; fineCopyText = ''; return; }
     const fb = fineBase(rates, amt);
     const legalCap = Math.floor(amt * 0.30 / 1000) * 1000;
@@ -725,12 +724,11 @@
       ['감경사유', downCnt + '건 · -' + won(adj.downAmt) + ' (사유당 ' + won(adj.unit) + ', 한도 ' + won(adj.limit) + ')'],
       ['가중사유', upCnt + '건 · +' + won(adj.upAmt) + ' (사유당 ' + won(adj.unit) + ', 한도 ' + won(adj.limit) + ')'],
       ['법정 상한', won(legalCap) + ' (도급·하도급금액의 30%, 법 제82조제2항)'],
-      ['예상 과징금', blocked ? '산정 중단 (부과 제한 해당)' : won(adj.final) + (restrictLabel === '미확인' ? ' (참고용 기본 산정 — 부과 가능 여부 미확정)' : '')]
+      ['예상 과징금', blocked ? '산정 중단 (부과 제한 해당)' : won(adj.final)]
     ];
     fineCopyText = rows.map(x => x[0] + ': ' + x[1]).join('\n');
     let html = '';
     if (blocked) html += '<div class="state-box error" style="margin-bottom:10px">과징금 부과 제한사항에 해당합니다. 관련 법령에 따른 영업정지처분 대상 여부를 검토하시기 바랍니다.<br><span class="note-small">근거: 시행령 별표 6 제1호라목, 제2호나목 비고 1</span></div>';
-    if (!blocked && restrictLabel === '미확인') html += '<div class="state-box empty" style="margin-bottom:10px">처분이력 등이 미확인 상태입니다. 아래 금액은 참고용 기본 산정금액이며 과징금 부과 가능 여부를 확정하지 않습니다.</div>';
     if (downCnt && upCnt) html += '<p class="note-small">감경·가중 동시 해당: 각 사유 금액을 기본액 1/2 한도 안에서 각각 적용해 합산했습니다. 적용 순서·인정 여부는 담당자 추가 검토가 필요합니다.</p>';
     html += '<div class="table-wrap"><table class="data-table"><tbody>' + rows.map(x => '<tr><th style="text-align:left;white-space:nowrap">' + esc(x[0]) + '</th><td>' + esc(x[1]) + '</td></tr>').join('') + '</tbody></table></div>';
     out.innerHTML = html;
