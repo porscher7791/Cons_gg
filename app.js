@@ -1107,7 +1107,7 @@
         const sortedHeld=held.slice().sort((a,b)=>val(b)-val(a));
         baseMax=val(sortedHeld[0]); baseName=CAP[sortedHeld[0]][0];
       }
-      if(!add.length){ /* 추가 없음 */ }
+      if(!add.length){ basis.push('추가 등록 업종 없음: 보유 업종 기준만 합산 (특례 미적용)'); }
       else if(inp.era==='after'){
         // 2023.5.9 이후 신청: 제1항은 '1개 업종에 한정'으로 과거 특례 적용
         // 횟수와 관계없이 적용 (건설업 관리규정 제2장 3.아.(2)).
@@ -1229,7 +1229,8 @@
     const overlap=inp.held.filter(i=>inp.add.includes(i));
     if(overlap.length){ out.innerHTML='<b style="color:#c00">보유 업종과 추가 업종이 겹칩니다:</b> '+overlap.map(i=>CAP[i][0]).join(', ')+' — 한쪽에서 해제하세요.'; return; }
     if(inp.mode==='add'&&!inp.held.length){ out.innerHTML='2단계에서 보유 업종을 선택하세요.'; return; }
-    if(inp.mode!=='hold'&&!inp.add.length){ out.innerHTML=inp.mode==='first'?'2단계에서 신청 업종을 선택하세요.':'2단계에서 추가 등록 업종을 선택하세요.'; return; }
+    if(inp.mode==='first'&&!inp.add.length){ out.innerHTML='2단계에서 신청 업종을 선택하세요.'; return; }
+    // 추가 등록 모드에서 추가 업종이 없을 수도 있음: 보유 업종 기준만으로 판정
     if(inp.mode==='hold'&&!inp.held.length){ out.innerHTML='2단계에서 보유 업종을 선택하세요.'; return; }
 
     const r=computeCapSpecial(inp);
@@ -1239,6 +1240,7 @@
     let html='<div class="cap-result-main">최종 기준자본금 <span class="cap-result-amt">'+won(r.need)+'</span> 이상</div>';
     let sub='단순 합산 '+won(r.sum);
     if(r.allocations.length) sub+=' · 특례 감면 −'+won(r.recognition);
+    else if(inp.mode==='add'&&!inp.add.length) sub+=' · 추가 등록 업종 없음';
     else if(inp.mode!=='hold') sub+=' · 적용 가능한 특례 없음';
     html+='<div class="cap-result-sub">'+sub+'</div>';
     if(amt){
