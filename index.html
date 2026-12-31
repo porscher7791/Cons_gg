@@ -319,10 +319,10 @@ details.cap-step[open]>summary{margin-bottom:12px}
         <div class="cap-selected" id="capSelLine">선택한 업종이 없습니다.</div>
       </div>
       <details id="capGate" class="cap-step">
-        <summary><span class="cap-step-num">3</span>특례 요건 확인<span class="cap-step-sub" id="capGateSummary">미확인 3건</span></summary>
+        <summary><span class="cap-step-num">3</span>특례 요건 확인<span class="cap-step-sub" id="capGateSummary">미확인 2건</span></summary>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px" class="fine-grid">
           <div class="form-field"><label class="form-label" for="capUsed">과거 제16조제1항제1호 특례 사용</label><select id="capUsed" class="form-select" onchange="calcCap()"><option value="unknown">미확인 (KISCON, 이력 확인 필요)</option><option value="no">사용한 적 없음</option><option value="yes">사용한 적 있음</option></select></div>
-          <div class="form-field"><label class="form-label" for="capLong">15년 이상 건설업 영위</label><select id="capLong" class="form-select" onchange="calcCap()"><option value="unknown">미확인</option><option value="yes">예</option><option value="no">아니오</option></select></div>
+          <div class="form-field"><label class="form-label" for="capLong">15년 이상 건설업 영위</label><select id="capLong" class="form-select" onchange="calcCap()"><option value="no">미해당</option><option value="yes">해당</option></select></div>
           <div class="form-field"><label class="form-label" for="capClean">최근 10년 영업정지 등 처분·벌칙 없음</label><select id="capClean" class="form-select" onchange="calcCap()"><option value="unknown">미확인</option><option value="yes">예 (없음)</option><option value="no">아니오 (있음)</option></select></div>
         </div>
         <p class="note-small" style="margin-top:10px">제16조제2항 특례는 제1항제1호 특례를 인정받은 자 중 15년 이상 영위 + 최근 10년간 법 제82조·제82조의2·제83조 처분 및 법 위반 벌칙이 없는 경우 1회에 한정됩니다. 둘 이상 동시 추가 시 제3항에 따라 제1항·제2항을 각각 적용받을 수 있습니다. 제1항은 2023.5.9 개정으로 "1회에 한정"에서 "1개 업종에 한정"으로 바뀌어, 개정 후 신청은 과거 특례 적용 횟수와 관계없이 적용됩니다(대통령령 제33456호 부칙 제2조). 개정 전 신청을 판단할 때만 위 신청 시점을 "2023.5.9 전"으로 바꾸세요.</p>
