@@ -456,6 +456,132 @@
     document.getElementById('tabAll').classList.toggle('active', which === 'all');
   }
   (function(){ const box=document.getElementById('allBizTypes'); if(box) box.innerHTML=BIZ_TYPES.map(t=>'<label class="fine-check"><input type="checkbox" class="all-biz-type" value="'+t[0]+'" checked> '+esc(t[1])+'</label>').join(''); })();
+
+  /* ===== 2단계: 조회 로그 저장·진단, 결과 저장/복구 =====
+     브라우저 IndexedDB(실패 시 localStorage)에 업종조회 시도 로그와
+     통합조회 결과를 저장한다. 서버 전송은 하지 않는다.
+     로그는 최근 300건, 저장 결과는 24시간까지만 유지한다. */
+  const BIZ_LOG_MAX = 300, BIZ_SAVE_TTL_MS = 24 * 60 * 60 * 1000, BIZ_MAX_PAGES = 5;
+  let bizLogCache = null;
+  function bizDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error('no idb'));
+      const req = indexedDB.open('cons-gg', 1);
+      req.onupgradeneeded = () => { req.result.createObjectStore('kv'); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function bizStoreGet(key) {
+    try {
+      const db = await bizDb();
+      return await new Promise((resolve, reject) => {
+        const r = db.transaction('kv').objectStore('kv').get(key);
+        r.onsuccess = () => resolve(r.result == null ? null : r.result);
+        r.onerror = () => reject(r.error);
+      });
+    } catch (e) {
+      try { const v = localStorage.getItem('cons-gg:' + key); return v ? JSON.parse(v) : null; } catch (e2) { return null; }
+    }
+  }
+  async function bizStoreSet(key, value) {
+    try {
+      const db = await bizDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(value, key);
+        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+      });
+    } catch (e) {
+      try { localStorage.setItem('cons-gg:' + key, JSON.stringify(value)); } catch (e2) {}
+    }
+  }
+  async function bizStoreDel(key) {
+    try {
+      const db = await bizDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').delete(key);
+        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+      });
+    } catch (e) { try { localStorage.removeItem('cons-gg:' + key); } catch (e2) {} }
+  }
+  async function logBizEvent(ev) {
+    try {
+      if (!bizLogCache) bizLogCache = (await bizStoreGet('bizLog')) || [];
+      bizLogCache.push(Object.assign({ ts: new Date().toISOString() }, ev));
+      if (bizLogCache.length > BIZ_LOG_MAX) bizLogCache = bizLogCache.slice(-BIZ_LOG_MAX);
+      await bizStoreSet('bizLog', bizLogCache);
+      renderBizDiag();
+    } catch (e) {}
+  }
+  function bizTypeLabel(t) { return (BIZ_TYPES.find(x => x[0] === t) || [t, t])[1]; }
+  async function renderBizDiag() {
+    const box = document.getElementById('bizDiagBody'); if (!box) return;
+    if (!bizLogCache) bizLogCache = (await bizStoreGet('bizLog')) || [];
+    const logs = bizLogCache;
+    if (!logs.length) { box.innerHTML = '<p class="note-small">아직 저장된 조회 로그가 없습니다. 업종 조회를 하면 시도별 기록이 여기에 쌓입니다.</p>'; return; }
+    const byType = {};
+    logs.forEach(l => {
+      const b = byType[l.type] || (byType[l.type] = { n: 0, ok: 0, empty: 0, fail: 0, ms: 0, last: null });
+      b.n++; b.ms += l.elapsedMs || 0; b.last = l;
+      if (l.status === 'ok') b.ok++; else if (l.status === 'empty') b.empty++; else b.fail++;
+    });
+    let html = '<p class="note-small">최근 로그 ' + logs.length + '건 (이 브라우저에만 저장, 최대 ' + BIZ_LOG_MAX + '건). 서버 로그는 Cloudflare Workers Logs에서 event=biz_lookup 으로 확인합니다.</p>';
+    html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>업종</th><th>시도</th><th>성공(결과 있음/없음)</th><th>실패</th><th>평균 응답</th><th>최근 오류</th></tr></thead><tbody>';
+    Object.keys(byType).sort().forEach(t => {
+      const b = byType[t];
+      html += '<tr><td>' + esc(bizTypeLabel(t)) + '</td><td>' + b.n + '</td><td>' + b.ok + ' / ' + b.empty + '</td><td>' + b.fail + '</td><td>' + (b.n ? (b.ms / b.n / 1000).toFixed(1) + '초' : '-') + '</td><td>' + esc(b.last && b.last.errorCode ? b.last.errorCode : '-') + '</td></tr>';
+    });
+    html += '</tbody></table></div><div class="table-wrap" style="margin-top:8px"><table class="data-table"><thead><tr><th>시각</th><th>업종</th><th>업체명</th><th>페이지·시도</th><th>상태</th><th>건수</th><th>소요</th><th>오류코드</th></tr></thead><tbody>';
+    logs.slice(-30).reverse().forEach(l => {
+      html += '<tr><td>' + esc(new Date(l.ts).toLocaleString('ko-KR')) + '</td><td>' + esc(bizTypeLabel(l.type)) + '</td><td>' + esc(l.name || '') + '</td><td>' + (l.page || 1) + 'p · ' + (l.attempt || 1) + '회</td><td>' + esc(l.status || '') + '</td><td>' + (l.rowCount == null ? '-' : l.rowCount) + '</td><td>' + (l.elapsedMs == null ? '-' : (l.elapsedMs / 1000).toFixed(1) + '초') + '</td><td>' + esc(l.errorCode || '-') + '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+    box.innerHTML = html;
+  }
+  async function downloadBizLog() {
+    if (!bizLogCache) bizLogCache = (await bizStoreGet('bizLog')) || [];
+    const blob = new Blob([JSON.stringify(bizLogCache, null, 2)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '업종조회-로그.json'; a.click(); URL.revokeObjectURL(a.href);
+  }
+  async function clearBizLog() { bizLogCache = []; await bizStoreDel('bizLog'); renderBizDiag(); }
+  async function saveAllBizState() {
+    if (!allState) return;
+    try {
+      const results = {};
+      allState.types.forEach(t => {
+        const r = allState.results[t];
+        results[t] = { status: r.status, rows: r.rows || [], hasNext: !!r.hasNext, snapDate: r.snapDate || '',
+          errorCode: r.errorCode || null, elapsedMs: r.elapsedMs == null ? null : r.elapsedMs,
+          checkedAt: r.checkedAt || '', pagesFetched: r.pagesFetched || 1,
+          totalCount: r.totalCount == null ? null : r.totalCount, incomplete: !!r.incomplete, attempts: r.attempts || null };
+      });
+      await bizStoreSet('allBizState', { savedAt: Date.now(), types: allState.types, q: allState.q, results });
+    } catch (e) {}
+  }
+  async function restoreAllBizState() {
+    try {
+      const saved = await bizStoreGet('allBizState');
+      if (!saved || !saved.types || !saved.q) return;
+      if (Date.now() - (saved.savedAt || 0) > BIZ_SAVE_TTL_MS) { await bizStoreDel('allBizState'); return; }
+      if (allState) return; // 이미 새 조회를 시작했으면 덮지 않음
+      document.getElementById('allName').value = saved.q.name || '';
+      document.getElementById('allCeo').value = saved.q.ceo || '';
+      document.getElementById('allAddr').value = saved.q.addr || '';
+      document.getElementById('allBno').value = saved.q.bno || '';
+      document.querySelectorAll('.all-biz-type').forEach(el => { el.checked = saved.types.includes(el.value); });
+      allState = { cancelled: false, runId: 1, controller: new AbortController(), types: saved.types, q: saved.q, results: saved.results, restored: true, startedAt: saved.savedAt };
+      const unfinished = saved.types.filter(t => ['조회 오류','서버 응답시간 초과','조회 취소','미조회'].includes((saved.results[t] || {}).status));
+      document.getElementById('allRetryBtn').disabled = !unfinished.length;
+      document.getElementById('allCsvBtn').disabled = false;
+      renderAllBiz();
+      const note = document.getElementById('allRestoreNote');
+      if (note) note.innerHTML = '<p class="note-small">저장된 조회 결과를 복구했습니다 (' + esc(new Date(saved.savedAt).toLocaleString('ko-KR')) + ' 저장, 24시간 보관). 실시간 자료가 아니므로 등록 여부는 다시 조회해 확인하세요.' +
+        (unfinished.length ? ' 미완료·실패 ' + unfinished.length + '개 업종은 [실패 업종만 다시 조회]로 이어서 조회할 수 있습니다.' : '') + '</p>';
+    } catch (e) {}
+  }
+
   const bizInflight = new Map();
   function fetchBizData(type, name, page, opts) {
     page = page || 1; opts = opts || {};
@@ -473,12 +599,16 @@
       }
       const q = name.replace(/\s/g, '');
       const matched = window.__rebData.rows.filter(r => String(r[0]).replace(/\s/g, '').includes(q));
-      return { rows: matched.slice((page - 1) * 10, page * 10), total: String(matched.length), hasNext: matched.length > page * 10, debug: null, snapDate: window.__rebData.date, status: matched.length ? 'ok' : 'empty', success: true };
+      const rebOut = { rows: matched.slice((page - 1) * 10, page * 10), total: String(matched.length), totalCount: matched.length, hasNext: matched.length > page * 10, hasMore: matched.length > page * 10, debug: null, snapDate: window.__rebData.date, status: matched.length ? 'ok' : 'empty', success: true, attempts: 1, requestIds: [] };
+      logBizEvent({ type, name, page, attempt: 1, status: rebOut.status, rowCount: rebOut.rows.length, totalCount: matched.length, elapsedMs: 0, errorCode: null, source: 'snapshot' });
+      return rebOut;
     }
     const isFms = type === 'fms1' || type === 'fms2';
     const maxTry = opts.retries != null ? opts.retries : 3;
     const backoff = [2000, 5000, 10000];
-    let lastErr = null;
+    const clientRunId = opts.runId || ('r' + Date.now().toString(36));
+    const requestIds = [];
+    let lastErr = null, attemptsUsed = 0;
     for (let i = 0; i < maxTry; i++) {
       if ((opts.cancelled && opts.cancelled()) || (opts.signal && opts.signal.aborted)) { const e = new Error('cancelled'); e.isCancelled = true; throw e; }
       if (i > 0) {
@@ -487,16 +617,30 @@
         await sleep(wait);
         if ((opts.cancelled && opts.cancelled()) || (opts.signal && opts.signal.aborted)) { const e = new Error('cancelled'); e.isCancelled = true; throw e; }
       }
+      attemptsUsed = i + 1;
+      const attemptStarted = Date.now();
       try {
-        const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/' + type + '?name=' + encodeURIComponent(name) + '&page=' + page, isFms ? 95000 : 45000, { signal: opts.signal });
+        const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/' + type + '?name=' + encodeURIComponent(name) + '&page=' + page + '&attempt=' + (i + 1) + '&run=' + encodeURIComponent(clientRunId), isFms ? 95000 : 45000, { signal: opts.signal });
         if (!data || !Array.isArray(data.rows)) { const e = new Error('응답 데이터 형식 오류'); e.retryable = true; throw e; }
         if (data.status === 'upstream_error' || (data.status == null && data.debug)) {
           const e = new Error(data.errorMessage || '원본 서버 조회 실패');
           e.isUpstream = true; e.retryable = data.retryable !== false; e.errorCode = data.errorCode || null;
           throw e;
         }
+        if (data.requestId) requestIds.push(data.requestId);
+        data.attempts = i + 1; data.requestIds = requestIds;
+        logBizEvent({ type, name, page, attempt: i + 1, status: data.status || (data.rows.length ? 'ok' : 'empty'),
+          rowCount: data.rows.length, totalCount: data.totalCount == null ? null : data.totalCount,
+          elapsedMs: Date.now() - attemptStarted, errorCode: null, requestId: data.requestId || null, clientRunId });
         return data; // ok 또는 empty(정상 0건) — 재시도하지 않음
       } catch (e) {
+        const errData = (e && e.data) || null;
+        if (errData && errData.requestId) requestIds.push(errData.requestId);
+        logBizEvent({ type, name, page, attempt: i + 1,
+          status: e && e.isCancelled ? 'cancelled' : (e && e.isTimeout ? 'timeout' : 'error'),
+          rowCount: null, totalCount: null, elapsedMs: Date.now() - attemptStarted,
+          errorCode: (e && e.errorCode) || (errData && errData.errorCode) || (e && e.status ? 'HTTP_' + e.status : 'NETWORK'),
+          requestId: (errData && errData.requestId) || null, clientRunId });
         if (e && (e.isCancelled || e.message === 'cancelled')) throw e;
         // Worker 502 본문에 상태가 있으면 그 정보를 우선한다
         if (e && e.data && e.data.status === 'upstream_error') { e.isUpstream = true; e.retryable = e.data.retryable !== false; e.errorCode = e.data.errorCode || null; }
@@ -504,6 +648,7 @@
         if (e && e.retryable === false) break;
       }
     }
+    if (lastErr) { lastErr.attempts = attemptsUsed; lastErr.requestIds = requestIds; }
     throw lastErr || new Error('no response');
   }
   let bizPage = 1;
@@ -575,6 +720,33 @@
     await prev;
     try { return await fn(); } finally { release(); }
   }
+
+  // 통합조회: 추가 페이지를 최대 BIZ_MAX_PAGES까지 자동 조회해 합친다.
+  // 정확히 일치하는 업체명을 찾으면 더 받지 않고, 끝까지 못 받으면 incomplete로 표시한다.
+  async function fetchBizAllPages(type, name, opts) {
+    const first = await fetchBizData(type, name, 1, opts);
+    let rows = (first.rows || []).slice();
+    let pagesFetched = 1, incomplete = false, attempts = first.attempts || 1;
+    const seen = new Set(rows.map(r => JSON.stringify(r)));
+    const hasExact = () => rows.some(r => normName(normalizeBizRow(type, r).name) === normName(name));
+    while (first.hasNext && pagesFetched < BIZ_MAX_PAGES && !hasExact()) {
+      if ((opts.cancelled && opts.cancelled()) || (opts.signal && opts.signal.aborted)) { incomplete = true; break; }
+      let data;
+      try {
+        data = await fetchBizData(type, name, pagesFetched + 1, Object.assign({}, opts, { retries: 2 }));
+      } catch (e) {
+        if (e && (e.isCancelled || e.message === 'cancelled')) throw e;
+        incomplete = true; break; // 받은 만큼만 표시하고 불완전함을 알린다
+      }
+      pagesFetched++; attempts += data.attempts || 1;
+      (data.rows || []).forEach(r => { const k = JSON.stringify(r); if (!seen.has(k)) { seen.add(k); rows.push(r); } });
+      if (!data.hasNext) { first.hasNext = false; break; }
+      first.hasNext = true;
+    }
+    if (first.hasNext && pagesFetched >= BIZ_MAX_PAGES && !hasExact()) incomplete = true;
+    return Object.assign({}, first, { rows, pagesFetched, incomplete, attempts });
+  }
+
   async function runAllTypes(types) {
     const st = allState; const runId = st.runId; let idx = 0;
     const worker = async () => {
@@ -584,9 +756,10 @@
         st.results[type].status = '조회 중'; renderAllBiz();
         const t0 = Date.now();
         try {
-          const data = await withBizGroupLock(type, () => fetchBizData(type, st.q.name, 1, {
+          const data = await withBizGroupLock(type, () => fetchBizAllPages(type, st.q.name, {
             cancelled: () => st.cancelled || st.runId !== runId,
             signal: st.controller ? st.controller.signal : null,
+            runId: 'all-' + runId,
             onRetry: (n, max) => { if (st.runId === runId && !st.cancelled) { st.results[type].status = '재시도 중 (' + n + '/' + max + ')'; renderAllBiz(); } }
           }));
           if (st.runId !== runId) return;
@@ -594,15 +767,21 @@
           st.results[type].data = data; st.results[type].rows = (data.rows || []).map(r => normalizeBizRow(type, r));
           st.results[type].status = st.results[type].rows.length ? '검색 결과 있음' : '검색 결과 없음';
           st.results[type].hasNext = !!data.hasNext; st.results[type].snapDate = data.snapDate || '';
+          st.results[type].pagesFetched = data.pagesFetched || 1;
+          st.results[type].totalCount = data.totalCount == null ? null : data.totalCount;
+          st.results[type].incomplete = !!data.incomplete;
+          st.results[type].attempts = data.attempts || null;
           st.results[type].errorCode = null;
         } catch (e) {
           if (st.runId !== runId) return;
           st.results[type].status = st.cancelled || (e && (e.isCancelled || e.message === 'cancelled')) ? '조회 취소' : (e && e.isTimeout ? '서버 응답시간 초과' : '조회 오류');
           st.results[type].errorCode = (e && e.errorCode) || null;
+          st.results[type].attempts = (e && e.attempts) || null;
         }
         st.results[type].elapsedMs = Date.now() - t0;
         st.results[type].checkedAt = new Date().toLocaleString('ko-KR');
         renderAllBiz();
+        saveAllBizState(); // 업종별로 끝나는 즉시 저장 — 새로고침해도 복구 가능
       }
     };
     await Promise.allSettled([worker(), worker(), worker()]);
@@ -626,12 +805,13 @@
     const types = [...document.querySelectorAll('.all-biz-type:checked')].map(el => el.value);
     if (!types.length) { document.getElementById('allResult').textContent = '조회 대상 업종을 선택하세요.'; return; }
     if (allState && allState.controller) allState.controller.abort();
-    allState = { cancelled: false, runId: (allState ? allState.runId + 1 : 1), controller: new AbortController(), types, q: { name, ceo: document.getElementById('allCeo').value.trim(), addr: document.getElementById('allAddr').value.trim(), bno: document.getElementById('allBno').value.replace(/[^0-9]/g, '') }, results: {} };
+    allState = { cancelled: false, startedAt: Date.now(), runId: (allState ? allState.runId + 1 : 1), controller: new AbortController(), types, q: { name, ceo: document.getElementById('allCeo').value.trim(), addr: document.getElementById('allAddr').value.trim(), bno: document.getElementById('allBno').value.replace(/[^0-9]/g, '') }, results: {} };
     types.forEach(t => allState.results[t] = { status: '미조회', rows: [] });
     document.getElementById('allBtn').disabled = true;
     document.getElementById('allCancelBtn').disabled = false;
     document.getElementById('allRetryBtn').disabled = true;
     document.getElementById('allCsvBtn').disabled = true;
+    const note0 = document.getElementById('allRestoreNote'); if (note0) note0.innerHTML = '';
     renderAllBiz();
     await runAllTypes(types);
   }
@@ -654,7 +834,9 @@
     const none = vals.filter(r => r.status === '검색 결과 없음').length;
     const fail = vals.filter(r => ['조회 오류','서버 응답시간 초과'].includes(r.status)).length;
     const running = vals.filter(isRunning).length;
-    document.getElementById('allProgress').innerHTML = '<p style="margin:4px 0">총 ' + st.types.length + '개 업종 중 ' + done + '개 조회 완료<br>검색 결과 있음 ' + hit + '건 / 검색 결과 없음 ' + none + '건 / 조회 실패 ' + fail + '건 / 조회 중 ' + running + '건</p><div class="progress-wrap"><div class="progress-bar" style="width:' + (st.types.length ? Math.round(done / st.types.length * 100) : 0) + '%"></div></div>';
+    const pct = st.types.length ? Math.round(done / st.types.length * 100) : 0;
+    const elapsedSec = st.startedAt ? Math.max(0, Math.round((Date.now() - st.startedAt) / 1000)) : null;
+    document.getElementById('allProgress').innerHTML = '<p style="margin:4px 0">총 ' + st.types.length + '개 업종 중 ' + done + '개 조회 완료 (' + pct + '%)' + (elapsedSec != null && running ? ' · 경과 ' + elapsedSec + '초' : '') + '<br>검색 결과 있음 ' + hit + '건 / 검색 결과 없음 ' + none + '건 / 조회 실패 ' + fail + '건 / 조회 중·대기 ' + running + '건</p><div class="progress-wrap" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:' + pct + '%"></div></div>';
     const onlyHit = document.getElementById('allOnlyHit').checked;
     const order = [...st.types].sort((a, b) => (st.results[b].status === '검색 결과 있음') - (st.results[a].status === '검색 결과 있음'));
     let html = '<div class="table-wrap"><table class="data-table"><thead><tr><th>업종</th><th>조회 상태</th><th>검색 결과</th><th>동일 업체 여부</th><th>상세보기</th><th>출처</th></tr></thead><tbody>';
@@ -662,8 +844,8 @@
       const r = st.results[t]; if (onlyHit && r.status !== '검색 결과 있음') continue;
       const label = (BIZ_TYPES.find(x => x[0] === t) || [t, t])[1];
       const judges = r.rows.length ? [...new Set(r.rows.map(n => judgeSameBiz(n, st.q)))].join(', ') : (r.status === '검색 결과 없음' ? '미확인' : '확인 불가');
-      html += '<tr><td>' + esc(label) + (r.snapDate ? '<br><span class="note-small">' + esc(r.snapDate) + ' 기준 저장 자료</span>' : '') + '</td><td>' + esc(r.status) + (r.errorCode ? '<br><span class="note-small">' + esc(r.errorCode) + '</span>' : '') + (r.elapsedMs != null && !isRunning(r) ? '<br><span class="note-small">' + (r.elapsedMs / 1000).toFixed(1) + '초</span>' : '') + '</td><td>' +
-        (r.rows.length ? r.rows.length + '건' + (r.hasNext ? ' (추가 페이지 있음)' : '') : '-') + '</td><td>' + esc(judges) + '</td><td>' +
+      html += '<tr><td>' + esc(label) + (r.snapDate ? '<br><span class="note-small">' + esc(r.snapDate) + ' 기준 저장 자료</span>' : '') + '</td><td>' + esc(r.status) + (r.errorCode ? '<br><span class="note-small">' + esc(r.errorCode) + '</span>' : '') + (r.elapsedMs != null && !isRunning(r) ? '<br><span class="note-small">' + (r.elapsedMs / 1000).toFixed(1) + '초' + (r.attempts ? ' · 시도 ' + r.attempts + '회' : '') + '</span>' : '') + '</td><td>' +
+        (r.rows.length ? r.rows.length + '건' + (r.totalCount != null && r.totalCount > r.rows.length ? ' / 전체 ' + r.totalCount + '건' : '') + (r.pagesFetched > 1 ? ' (' + r.pagesFetched + '페이지 조회)' : '') + (r.incomplete ? '<br><span class="note-small" style="color:#d32f2f;font-weight:600">일부만 조회됨 — 전체 확인 필요</span>' : '') : '-') + '</td><td>' + esc(judges) + '</td><td>' +
         (r.rows.length ? '<button type="button" class="btn btn-outline btn-sm" onclick="toggleAllDetail(\'' + t + '\')">보기</button>' : (['조회 오류','서버 응답시간 초과','조회 취소'].includes(r.status) ? '<button type="button" class="btn btn-outline btn-sm" onclick="retryOneBiz(\'' + t + '\')">재조회</button>' : '-')) + '</td>' +
         '<td><a href="' + BIZ_SOURCE_URLS[t] + '" target="_blank" rel="noopener">원본 사이트</a>' + (r.checkedAt ? '<br><span class="note-small">' + esc(r.checkedAt) + '</span>' : '') + '</td></tr>' +
         '<tr id="allDetail-' + t + '" style="display:none"><td colspan="6"></td></tr>';
@@ -678,7 +860,8 @@
     let html = '<div class="table-wrap"><table class="data-table"><thead><tr>' + BIZ_HEADS[type].map(h => '<th>' + esc(h) + '</th>').join('') + '<th>동일 업체 검토</th></tr></thead><tbody>';
     r.rows.forEach((n, i) => { html += '<tr>' + n.raw.map(c => '<td>' + esc(c) + '</td>').join('') + '<td>' + esc(judgeSameBiz(n, allState.q)) + '</td></tr>'; });
     html += '</tbody></table></div>';
-    if (r.hasNext) html += '<p class="note-small">추가 페이지가 있습니다. 전체 확인은 업종별 개별조회에서 다음 페이지를 조회하세요.</p>';
+    if (r.incomplete) html += '<p class="note-small" style="color:#d32f2f;font-weight:600">추가 페이지가 더 있어 일부만 조회된 결과입니다. 전체 확인은 업종별 개별조회에서 다음 페이지를 조회하세요.</p>';
+    else if (r.hasNext) html += '<p class="note-small">추가 페이지가 있습니다. 전체 확인은 업종별 개별조회에서 다음 페이지를 조회하세요.</p>';
     row.querySelector('td').innerHTML = html;
   }
   function downloadAllCsv() {
@@ -693,6 +876,8 @@
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '겸업통합조회.csv'; a.click(); URL.revokeObjectURL(a.href);
   }
+  restoreAllBizState();
+  renderBizDiag();
 
 
 
