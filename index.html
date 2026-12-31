@@ -256,10 +256,10 @@ details.cap-step[open]>summary{margin-bottom:12px}
       </div>
       <div id="bizAllPanel" style="display:none">
         <div class="search-form">
-          <div class="form-field field-lg"><label class="form-label" for="allName">업체명 (필수)</label><input id="allName" class="form-input" type="text" placeholder="예: 현대건설" onkeydown="if(event.key==='Enter')searchAllBiz()"></div>
-          <div class="form-field"><label class="form-label" for="allCeo">대표자명 (선택)</label><input id="allCeo" class="form-input" type="text"></div>
-          <div class="form-field"><label class="form-label" for="allAddr">소재지 (선택)</label><input id="allAddr" class="form-input" type="text"></div>
-          <div class="form-field"><label class="form-label" for="allBno">사업자등록번호 (선택)</label><input id="allBno" class="form-input" type="text" placeholder="숫자만 비교"></div>
+          <div class="form-field field-lg"><label class="form-label" for="allName">업체명 (필수)</label><input id="allName" class="form-input" type="text" autocomplete="off" placeholder="예: 현대건설" onkeydown="if(event.key==='Enter')searchAllBiz()"></div>
+          <div class="form-field"><label class="form-label" for="allCeo">대표자명 (선택)</label><input id="allCeo" class="form-input" type="text" autocomplete="off"></div>
+          <div class="form-field"><label class="form-label" for="allAddr">소재지 (선택)</label><input id="allAddr" class="form-input" type="text" autocomplete="off"></div>
+          <div class="form-field"><label class="form-label" for="allBno">사업자등록번호 (선택)</label><input id="allBno" class="form-input" type="text" autocomplete="off" placeholder="숫자만 비교"></div>
         </div>
         <div class="form-label" style="margin-top:10px">조회 대상 업종</div>
         <div id="allBizTypes" class="check-grid"></div>
@@ -268,6 +268,7 @@ details.cap-step[open]>summary{margin-bottom:12px}
           <button type="button" class="btn btn-outline" id="allCancelBtn" onclick="cancelAllBiz()" disabled>전체 조회 취소</button>
           <button type="button" class="btn btn-outline" id="allRetryBtn" onclick="retryFailedBiz()" disabled>실패 업종만 다시 조회</button>
           <button type="button" class="btn btn-outline" id="allCsvBtn" onclick="downloadAllCsv()" disabled>CSV 다운로드</button>
+          <button type="button" class="btn btn-outline" id="allClearBtn" onclick="clearAllBiz()">초기화</button>
           <label class="fine-check"><input type="checkbox" id="allOnlyHit" onchange="renderAllBiz()"> 검색 결과 있는 업종만 보기</label>
         </div>
         <div id="allRestoreNote"></div>
@@ -442,6 +443,6 @@ details.cap-step[open]>summary{margin-bottom:12px}
 </div></main>
 <footer class="site-footer"><div class="container footer-inner"><span>경기도청 건설업조사팀 · 내부 업무용 도구 페이지. 공식 서비스가 아닙니다.</span><span id="visit-count">방문자 수 확인 중…</span></div></footer>
 
-<script src="app.js?v=20261231-8"></script>
+<script src="app.js?v=20261231-9"></script>
 <script>fetch("https://abacus.jasoncameron.dev/hit/porscher7791-cons-gg/visits").then(r=>r.json()).then(d=>{document.getElementById("visit-count").textContent="방문자 수: "+Number(d.value).toLocaleString()+"명"}).catch(()=>{document.getElementById("visit-count").textContent=""})</script></body>
 </html>

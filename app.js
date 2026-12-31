@@ -460,7 +460,8 @@
   /* ===== 2단계: 조회 로그 저장·진단, 결과 저장/복구 =====
      브라우저 IndexedDB(실패 시 localStorage)에 업종조회 시도 로그와
      통합조회 결과를 저장한다. 서버 전송은 하지 않는다.
-     로그는 최근 300건, 저장 결과는 24시간까지만 유지한다. */
+     로그는 최근 300건, 저장 결과는 24시간까지만 유지한다.
+     저장 결과는 새로고침 시 자동 복구하지 않고, 안내에서 불러올 때만 복구한다. */
   const BIZ_LOG_MAX = 300, BIZ_SAVE_TTL_MS = 24 * 60 * 60 * 1000, BIZ_MAX_PAGES = 5;
   let bizLogCache = null;
   function bizDb() {
@@ -561,28 +562,66 @@
       await bizStoreSet('allBizState', { savedAt: Date.now(), types: allState.types, q: allState.q, results });
     } catch (e) {}
   }
-  async function restoreAllBizState() {
+  // 새로고침 시 저장 결과를 자동으로 불러오지 않는다.
+  // (자동 복구하면 업체명·결과가 그대로 남아 새 조회로 오인할 수 있음)
+  // 저장본이 있으면 안내만 띄우고, [불러오기]를 눌렀을 때만 복구한다.
+  async function checkSavedAllBizState() {
+    try {
+      // 브라우저가 새로고침 시 입력값을 되살리는 경우까지 막아 빈 칸으로 시작한다.
+      ['allName', 'allCeo', 'allAddr', 'allBno'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      const saved = await bizStoreGet('allBizState');
+      if (!saved || !saved.types || !saved.q) return;
+      if (Date.now() - (saved.savedAt || 0) > BIZ_SAVE_TTL_MS) { await bizStoreDel('allBizState'); return; }
+      if (allState) return; // 이미 새 조회를 시작했으면 안내하지 않음
+      const note = document.getElementById('allRestoreNote');
+      if (note) note.innerHTML = '<p class="note-small">지난 통합조회 결과가 이 브라우저에 저장돼 있습니다 (' +
+        esc(new Date(saved.savedAt).toLocaleString('ko-KR')) + ' 저장, 업체명: ' + esc(saved.q.name || '') + ', 24시간 보관). ' +
+        '새로고침하면 자동으로 불러오지 않습니다. ' +
+        '<button type="button" class="btn btn-outline btn-sm" onclick="loadSavedAllBizState()">저장된 결과 불러오기</button> ' +
+        '<button type="button" class="btn btn-outline btn-sm" onclick="clearSavedAllBizState()">저장 결과 지우기</button></p>';
+    } catch (e) {}
+  }
+  async function loadSavedAllBizState() {
     try {
       const saved = await bizStoreGet('allBizState');
       if (!saved || !saved.types || !saved.q) return;
       if (Date.now() - (saved.savedAt || 0) > BIZ_SAVE_TTL_MS) { await bizStoreDel('allBizState'); return; }
-      if (allState) return; // 이미 새 조회를 시작했으면 덮지 않음
+      if (allState && allState.controller) allState.controller.abort();
       document.getElementById('allName').value = saved.q.name || '';
       document.getElementById('allCeo').value = saved.q.ceo || '';
       document.getElementById('allAddr').value = saved.q.addr || '';
       document.getElementById('allBno').value = saved.q.bno || '';
       document.querySelectorAll('.all-biz-type').forEach(el => { el.checked = saved.types.includes(el.value); });
-      allState = { cancelled: false, runId: 1, controller: new AbortController(), types: saved.types, q: saved.q, results: saved.results, restored: true, startedAt: saved.savedAt };
+      allState = { cancelled: false, runId: (allState ? allState.runId + 1 : 1), controller: new AbortController(), types: saved.types, q: saved.q, results: saved.results, restored: true, startedAt: saved.savedAt };
       const unfinished = saved.types.filter(t => ['조회 오류','서버 응답시간 초과','조회 취소','미조회'].includes((saved.results[t] || {}).status));
       document.getElementById('allRetryBtn').disabled = !unfinished.length;
       document.getElementById('allCsvBtn').disabled = false;
       renderAllBiz();
       const note = document.getElementById('allRestoreNote');
-      if (note) note.innerHTML = '<p class="note-small">저장된 조회 결과를 복구했습니다 (' + esc(new Date(saved.savedAt).toLocaleString('ko-KR')) + ' 저장, 24시간 보관). 실시간 자료가 아니므로 등록 여부는 다시 조회해 확인하세요.' +
+      if (note) note.innerHTML = '<p class="note-small">저장된 조회 결과를 불러왔습니다 (' + esc(new Date(saved.savedAt).toLocaleString('ko-KR')) + ' 저장, 24시간 보관). 실시간 자료가 아니므로 등록 여부는 다시 조회해 확인하세요.' +
         (unfinished.length ? ' 미완료·실패 ' + unfinished.length + '개 업종은 [실패 업종만 다시 조회]로 이어서 조회할 수 있습니다.' : '') + '</p>';
     } catch (e) {}
   }
-
+  async function clearSavedAllBizState() {
+    await bizStoreDel('allBizState');
+    const note = document.getElementById('allRestoreNote'); if (note) note.innerHTML = '';
+  }
+  // 통합조회 입력·결과·저장본을 한 번에 비운다.
+  async function clearAllBiz() {
+    if (allState) { allState.cancelled = true; if (allState.controller) allState.controller.abort(); }
+    allState = null;
+    ['allName', 'allCeo', 'allAddr', 'allBno'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    document.querySelectorAll('.all-biz-type').forEach(el => { el.checked = true; });
+    const onlyHit = document.getElementById('allOnlyHit'); if (onlyHit) onlyHit.checked = false;
+    document.getElementById('allBtn').disabled = false;
+    document.getElementById('allCancelBtn').disabled = true;
+    document.getElementById('allRetryBtn').disabled = true;
+    document.getElementById('allCsvBtn').disabled = true;
+    const note = document.getElementById('allRestoreNote'); if (note) note.innerHTML = '';
+    const prog = document.getElementById('allProgress'); if (prog) prog.innerHTML = '';
+    document.getElementById('allResult').textContent = '업체명을 입력하면 선택한 업종을 한 번에 조회합니다. “검색 결과 없음”은 해당 업종 미등록을 확정하지 않습니다.';
+    await bizStoreDel('allBizState');
+  }
   const bizInflight = new Map();
   function fetchBizData(type, name, page, opts) {
     page = page || 1; opts = opts || {};
@@ -786,7 +825,7 @@
         st.results[type].elapsedMs = Date.now() - t0;
         st.results[type].checkedAt = new Date().toLocaleString('ko-KR');
         renderAllBiz();
-        saveAllBizState(); // 업종별로 끝나는 즉시 저장 — 새로고침해도 복구 가능
+        saveAllBizState(); // 업종별로 끝나는 즉시 저장 — 새로고침 후 안내에서 불러오기 가능
       }
     };
     await Promise.allSettled([worker(), worker(), worker()]);
@@ -881,7 +920,7 @@
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '겸업통합조회.csv'; a.click(); URL.revokeObjectURL(a.href);
   }
-  restoreAllBizState();
+  checkSavedAllBizState();
   renderBizDiag();
 
 
