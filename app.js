@@ -555,7 +555,8 @@
         results[t] = { status: r.status, rows: r.rows || [], hasNext: !!r.hasNext, snapDate: r.snapDate || '',
           errorCode: r.errorCode || null, elapsedMs: r.elapsedMs == null ? null : r.elapsedMs,
           checkedAt: r.checkedAt || '', pagesFetched: r.pagesFetched || 1,
-          totalCount: r.totalCount == null ? null : r.totalCount, incomplete: !!r.incomplete, attempts: r.attempts || null };
+          totalCount: r.totalCount == null ? null : r.totalCount, incomplete: !!r.incomplete, attempts: r.attempts || null,
+          dataSource: r.dataSource || '', fallback: !!r.fallback };
       });
       await bizStoreSet('allBizState', { savedAt: Date.now(), types: allState.types, q: allState.q, results });
     } catch (e) {}
@@ -666,10 +667,11 @@
     try {
       const data = await fetchBizData(type, name, bizPage, { onRetry: (n, max) => { if (reqId === bizReqId) out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>응답이 지연되어 다시 조회 중입니다 (' + n + '/' + max + ')...</span></div>'; } });
       if (reqId !== bizReqId) return;
-      const src = BIZ_SOURCE_URLS[type];
+      const src = data.dataSource || BIZ_SOURCE_URLS[type];
       const sourceLink = src ? '<div class="table-meta"><span>출처: <a href="' + src + '" target="_blank" rel="noopener">' + src + '</a></span></div>' : '';
-      if (!data.rows || !data.rows.length) { out.innerHTML = '<div class="state-box empty">정상 조회 완료 — 검색된 결과가 없습니다.' + (data.snapDate ? ' (' + esc(data.snapDate) + ' 기준 자료)' : '') + '</div>' + sourceLink; pager.style.display = 'none'; return; }
-      let html = sourceLink + (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + esc(data.total) + '개사</strong>' + (data.snapDate ? ' · ' + esc(data.snapDate) + ' 기준 자료' : '') + '</span></div>' : '') +
+      const fbNote = data.fallback ? '<div class="state-box empty">실시간 조회에 실패해 공공데이터 보완 자료로 표시합니다' + (data.snapDate ? ' (' + esc(data.snapDate) + ' 기준)' : '') + '. 최신 등록 여부는 원본에서 다시 확인하세요.</div>' : '';
+      if (!data.rows || !data.rows.length) { out.innerHTML = fbNote + '<div class="state-box empty">정상 조회 완료 — 검색된 결과가 없습니다.' + (data.snapDate ? ' (' + esc(data.snapDate) + ' 기준 자료)' : '') + '</div>' + sourceLink; pager.style.display = 'none'; return; }
+      let html = fbNote + sourceLink + (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + esc(data.total) + '개사</strong>' + (data.snapDate ? ' · ' + esc(data.snapDate) + ' 기준 자료' : '') + '</span></div>' : '') +
         '<div class="table-wrap"><table class="data-table"><thead><tr>' + BIZ_HEADS[type].map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
       for (const row of data.rows) html += '<tr>' + row.map((c, ci) => {
         if (type === 'reb' && ci === row.length - 1) return '<td style="color:' + (c === '등록완료' ? '#1565c0' : '#d32f2f') + ';font-weight:600">' + esc(c) + '</td>';
@@ -769,6 +771,7 @@
           st.results[type].data = data; st.results[type].rows = (data.rows || []).map(r => normalizeBizRow(type, r));
           st.results[type].status = st.results[type].rows.length ? '검색 결과 있음' : '검색 결과 없음';
           st.results[type].hasNext = !!data.hasNext; st.results[type].snapDate = data.snapDate || '';
+          st.results[type].dataSource = data.dataSource || ''; st.results[type].fallback = !!data.fallback;
           st.results[type].pagesFetched = data.pagesFetched || 1;
           st.results[type].totalCount = data.totalCount == null ? null : data.totalCount;
           st.results[type].incomplete = !!data.incomplete;
@@ -846,10 +849,10 @@
       const r = st.results[t]; if (onlyHit && r.status !== '검색 결과 있음') continue;
       const label = (BIZ_TYPES.find(x => x[0] === t) || [t, t])[1];
       const judges = r.rows.length ? [...new Set(r.rows.map(n => judgeSameBiz(n, st.q)))].join(', ') : (r.status === '검색 결과 없음' ? '미확인' : '확인 불가');
-      html += '<tr><td>' + esc(label) + (r.snapDate ? '<br><span class="note-small">' + esc(r.snapDate) + ' 기준 자료</span>' : '') + '</td><td>' + esc(r.status) + (r.errorCode ? '<br><span class="note-small">' + esc(r.errorCode) + '</span>' : '') + (r.elapsedMs != null && !isRunning(r) ? '<br><span class="note-small">' + (r.elapsedMs / 1000).toFixed(1) + '초' + (r.attempts ? ' · 시도 ' + r.attempts + '회' : '') + '</span>' : '') + '</td><td>' +
+      html += '<tr><td>' + esc(label) + (r.snapDate ? '<br><span class="note-small">' + esc(r.snapDate) + ' 기준 자료' + (r.fallback ? ' (공공데이터 보완)' : '') + '</span>' : '') + '</td><td>' + esc(r.status) + (r.errorCode ? '<br><span class="note-small">' + esc(r.errorCode) + '</span>' : '') + (r.elapsedMs != null && !isRunning(r) ? '<br><span class="note-small">' + (r.elapsedMs / 1000).toFixed(1) + '초' + (r.attempts ? ' · 시도 ' + r.attempts + '회' : '') + '</span>' : '') + '</td><td>' +
         (r.rows.length ? r.rows.length + '건' + (r.totalCount != null && r.totalCount > r.rows.length ? ' / 전체 ' + r.totalCount + '건' : '') + (r.pagesFetched > 1 ? ' (' + r.pagesFetched + '페이지 조회)' : '') + (r.incomplete ? '<br><span class="note-small" style="color:#d32f2f;font-weight:600">일부만 조회됨 — 전체 확인 필요</span>' : '') : '-') + '</td><td>' + esc(judges) + '</td><td>' +
         (r.rows.length ? '<button type="button" class="btn btn-outline btn-sm" onclick="toggleAllDetail(\'' + t + '\')">보기</button>' : (['조회 오류','서버 응답시간 초과','조회 취소'].includes(r.status) ? '<button type="button" class="btn btn-outline btn-sm" onclick="retryOneBiz(\'' + t + '\')">재조회</button>' : '-')) + '</td>' +
-        '<td><a href="' + BIZ_SOURCE_URLS[t] + '" target="_blank" rel="noopener">원본 사이트</a>' + (r.checkedAt ? '<br><span class="note-small">' + esc(r.checkedAt) + '</span>' : '') + '</td></tr>' +
+        '<td><a href="' + (r.dataSource || BIZ_SOURCE_URLS[t]) + '" target="_blank" rel="noopener">' + (r.fallback ? '공공데이터 출처' : '원본 사이트') + '</a>' + (r.checkedAt ? '<br><span class="note-small">' + esc(r.checkedAt) + '</span>' : '') + '</td></tr>' +
         '<tr id="allDetail-' + t + '" style="display:none"><td colspan="6"></td></tr>';
     }
     html += '</tbody></table></div>';
@@ -872,8 +875,8 @@
     const lines = [['검색 업체명','조회 업종','조회 상태','검색된 업체명','대표자명','소재지','등록번호','등록 상태','동일 업체 검토 결과','조회일시','자료 출처'].map(csvCell).join(',')];
     for (const t of st.types) {
       const r = st.results[t], label = (BIZ_TYPES.find(x => x[0] === t) || [t, t])[1];
-      if (!r.rows.length) lines.push([st.q.name, label, r.status, '', '', '', '', '', '확인 불가', r.checkedAt || '', BIZ_SOURCE_URLS[t]].map(csvCell).join(','));
-      else r.rows.forEach(n => lines.push([st.q.name, label, r.status, n.name, n.ceo, n.addr, n.regNo, n.status, judgeSameBiz(n, st.q), r.checkedAt || '', BIZ_SOURCE_URLS[t]].map(csvCell).join(',')));
+      if (!r.rows.length) lines.push([st.q.name, label, r.status, '', '', '', '', '', '확인 불가', r.checkedAt || '', (r.dataSource || BIZ_SOURCE_URLS[t])].map(csvCell).join(','));
+      else r.rows.forEach(n => lines.push([st.q.name, label, r.status, n.name, n.ceo, n.addr, n.regNo, n.status, judgeSameBiz(n, st.q), r.checkedAt || '', (r.dataSource || BIZ_SOURCE_URLS[t])].map(csvCell).join(',')));
     }
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '겸업통합조회.csv'; a.click(); URL.revokeObjectURL(a.href);
