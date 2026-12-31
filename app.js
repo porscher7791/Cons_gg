@@ -604,7 +604,9 @@
       return rebOut;
     }
     const isFms = type === 'fms1' || type === 'fms2';
-    const maxTry = opts.retries != null ? opts.retries : 3;
+    // keca는 해외 접속 상시 차단이라 자동 재시도 없이 1회만, fms는 Worker 내부 재시도가 있어 2회까지.
+    const tryCap = type === 'keca' ? 1 : (isFms ? 2 : 3);
+    const maxTry = Math.min(opts.retries != null ? opts.retries : 3, tryCap);
     const backoff = [2000, 5000, 10000];
     const clientRunId = opts.runId || ('r' + Date.now().toString(36));
     const requestIds = [];
@@ -620,7 +622,7 @@
       attemptsUsed = i + 1;
       const attemptStarted = Date.now();
       try {
-        const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/' + type + '?name=' + encodeURIComponent(name) + '&page=' + page + '&attempt=' + (i + 1) + '&run=' + encodeURIComponent(clientRunId), isFms ? 95000 : 45000, { signal: opts.signal });
+        const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/' + type + '?name=' + encodeURIComponent(name) + '&page=' + page + '&attempt=' + (i + 1) + '&run=' + encodeURIComponent(clientRunId), isFms ? 60000 : (type === 'keca' ? 20000 : 45000), { signal: opts.signal });
         if (!data || !Array.isArray(data.rows)) { const e = new Error('응답 데이터 형식 오류'); e.retryable = true; throw e; }
         if (data.status === 'upstream_error' || (data.status == null && data.debug)) {
           const e = new Error(data.errorMessage || '원본 서버 조회 실패');
@@ -681,7 +683,9 @@
     } catch (e) {
       if (reqId !== bizReqId) return;
       const src = BIZ_SOURCE_URLS[type];
-      out.innerHTML = '<div class="state-box error">응답없음 — 조회에 실패해 등록 여부를 확인할 수 없습니다. 업체가 없는 것이 아니니 잠시 후 다시 조회하세요.' +
+      out.innerHTML = '<div class="state-box error">' + (type === 'keca'
+        ? '전기공사업 원본이 해외 서버 접속을 끊어 이 페이지에서는 조회할 수 없습니다. 업체가 없는 것이 아니니 아래 출처 링크에서 직접 확인하세요.'
+        : '응답없음 — 조회에 실패해 등록 여부를 확인할 수 없습니다. 업체가 없는 것이 아니니 잠시 후 다시 조회하세요.') +
         (e && e.errorCode ? ' (' + esc(e.errorCode) + ')' : '') +
         '<br><button type="button" class="btn btn-outline btn-sm" style="margin-top:8px" onclick="searchBiz(bizPage)">다시 조회</button></div>' +
         (src ? '<div class="table-meta"><span>출처: <a href="' + src + '" target="_blank" rel="noopener">' + src + '</a></span></div>' : '');
