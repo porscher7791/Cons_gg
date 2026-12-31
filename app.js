@@ -2,7 +2,37 @@
   const fmt = d => d.toLocaleDateString('ko-KR', {year:'numeric',month:'long',day:'numeric',weekday:'long'});
   const esc = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   const safeUrl = v => { try { const u = new URL(String(v || '')); return (u.protocol === 'http:' || u.protocol === 'https:') ? esc(u.href) : '#'; } catch (e) { return '#'; } };
-  const fetchJson = async (url, ms) => { const c = new AbortController(); const timer = setTimeout(() => c.abort(), ms || 25000); try { const r = await fetch(url, { signal: c.signal }); return await r.json(); } finally { clearTimeout(timer); } };
+  const fetchJson = async (url, ms, opts) => {
+    opts = opts || {};
+    const c = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; c.abort(); }, ms || 25000);
+    const onExtAbort = () => c.abort();
+    if (opts.signal) { if (opts.signal.aborted) c.abort(); else opts.signal.addEventListener('abort', onExtAbort, { once: true }); }
+    try {
+      const r = await fetch(url, { signal: c.signal });
+      const text = await r.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) {
+        const err = new Error('JSON 파싱 오류'); err.status = r.status; err.retryable = !(r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429); throw err;
+      }
+      if (!r.ok) {
+        const err = new Error('HTTP ' + r.status); err.status = r.status; err.data = data;
+        err.retryable = r.status === 408 || r.status === 429 || r.status >= 500;
+        const ra = r.headers.get('Retry-After');
+        if (ra) err.retryAfterMs = Math.min(15000, (parseInt(ra, 10) || 0) * 1000);
+        throw err;
+      }
+      return data;
+    } catch (e) {
+      if (e && e.name === 'AbortError') {
+        if (timedOut) { const err = new Error('응답시간 초과'); err.isTimeout = true; err.retryable = true; throw err; }
+        const err = new Error('cancelled'); err.isCancelled = true; throw err;
+      }
+      if (e && e.retryable == null && e.status == null) e.retryable = true; // 네트워크 오류
+      throw e;
+    } finally { clearTimeout(timer); if (opts.signal) opts.signal.removeEventListener('abort', onExtAbort); }
+  };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function calcPeriod() {
     const s = document.getElementById('startDate').value;
@@ -426,8 +456,16 @@
     document.getElementById('tabAll').classList.toggle('active', which === 'all');
   }
   (function(){ const box=document.getElementById('allBizTypes'); if(box) box.innerHTML=BIZ_TYPES.map(t=>'<label class="fine-check"><input type="checkbox" class="all-biz-type" value="'+t[0]+'" checked> '+esc(t[1])+'</label>').join(''); })();
-  async function fetchBizData(type, name, page, opts) {
+  const bizInflight = new Map();
+  function fetchBizData(type, name, page, opts) {
     page = page || 1; opts = opts || {};
+    const key = type + '|' + name + '|' + page;
+    if (bizInflight.has(key)) return bizInflight.get(key);
+    const promise = fetchBizDataInner(type, name, page, opts).finally(() => bizInflight.delete(key));
+    bizInflight.set(key, promise);
+    return promise;
+  }
+  async function fetchBizDataInner(type, name, page, opts) {
     if (type === 'reb') {
       if (!window.__rebData) {
         const loadParts = async base => { const parts = await Promise.all([1,2,3,4,5,6,7,8].map(i => fetchJson(base + 'reb-gg-' + i + '.json', 30000))); return { date: parts[0].date, rows: parts.flatMap(x => x.rows) }; };
@@ -435,25 +473,43 @@
       }
       const q = name.replace(/\s/g, '');
       const matched = window.__rebData.rows.filter(r => String(r[0]).replace(/\s/g, '').includes(q));
-      return { rows: matched.slice((page - 1) * 10, page * 10), total: String(matched.length), hasNext: matched.length > page * 10, debug: null, snapDate: window.__rebData.date };
+      return { rows: matched.slice((page - 1) * 10, page * 10), total: String(matched.length), hasNext: matched.length > page * 10, debug: null, snapDate: window.__rebData.date, status: matched.length ? 'ok' : 'empty', success: true };
     }
     const isFms = type === 'fms1' || type === 'fms2';
-    const maxTry = opts.retries != null ? opts.retries : (isFms ? 3 : 5);
-    let data = null, lastErr = null;
+    const maxTry = opts.retries != null ? opts.retries : 3;
+    const backoff = [2000, 5000, 10000];
+    let lastErr = null;
     for (let i = 0; i < maxTry; i++) {
-      if (opts.cancelled && opts.cancelled()) throw new Error('cancelled');
-      if (i > 0) { if (opts.onRetry) opts.onRetry(i + 1, maxTry, isFms); await sleep(isFms ? 1000 * i : 400 * i); }
+      if ((opts.cancelled && opts.cancelled()) || (opts.signal && opts.signal.aborted)) { const e = new Error('cancelled'); e.isCancelled = true; throw e; }
+      if (i > 0) {
+        if (opts.onRetry) opts.onRetry(i + 1, maxTry, isFms);
+        const wait = (lastErr && lastErr.retryAfterMs) || backoff[Math.min(i - 1, backoff.length - 1)] + Math.random() * 500;
+        await sleep(wait);
+        if ((opts.cancelled && opts.cancelled()) || (opts.signal && opts.signal.aborted)) { const e = new Error('cancelled'); e.isCancelled = true; throw e; }
+      }
       try {
-        data = await fetchJson('https://cons-gg.porscher7791.workers.dev/' + type + '?name=' + encodeURIComponent(name) + '&page=' + page, isFms ? 95000 : 30000);
-        if (!data.debug) break;
-      } catch (e) { lastErr = e; data = null; if (e && e.name === 'AbortError') lastErr.isTimeout = true; }
+        const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/' + type + '?name=' + encodeURIComponent(name) + '&page=' + page, isFms ? 95000 : 45000, { signal: opts.signal });
+        if (!data || !Array.isArray(data.rows)) { const e = new Error('응답 데이터 형식 오류'); e.retryable = true; throw e; }
+        if (data.status === 'upstream_error' || (data.status == null && data.debug)) {
+          const e = new Error(data.errorMessage || '원본 서버 조회 실패');
+          e.isUpstream = true; e.retryable = data.retryable !== false; e.errorCode = data.errorCode || null;
+          throw e;
+        }
+        return data; // ok 또는 empty(정상 0건) — 재시도하지 않음
+      } catch (e) {
+        if (e && (e.isCancelled || e.message === 'cancelled')) throw e;
+        // Worker 502 본문에 상태가 있으면 그 정보를 우선한다
+        if (e && e.data && e.data.status === 'upstream_error') { e.isUpstream = true; e.retryable = e.data.retryable !== false; e.errorCode = e.data.errorCode || null; }
+        lastErr = e;
+        if (e && e.retryable === false) break;
+      }
     }
-    if (!data) throw lastErr || new Error('no response');
-    if (data.debug) { const e = new Error('upstream debug'); e.isUpstream = true; throw e; }
-    return data;
+    throw lastErr || new Error('no response');
   }
   let bizPage = 1;
+  let bizReqId = 0;
   async function searchBiz(page) {
+    const reqId = ++bizReqId;
     const type = document.getElementById('bizType').value;
     const name = document.getElementById('bizName').value.trim();
     const out = document.getElementById('bizResult'); const pager = document.getElementById('bizPager');
@@ -461,10 +517,11 @@
     bizPage = Math.max(1, page);
     out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
-      const data = await fetchBizData(type, name, bizPage, { onRetry: (n, max, isFms) => { out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>' + (isFms ? '원본 서버 응답이 느려 다시 시도 중입니다 (' + n + '/' + max + ')...' : '조회 중입니다...') + '</span></div>'; } });
+      const data = await fetchBizData(type, name, bizPage, { onRetry: (n, max) => { if (reqId === bizReqId) out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>응답이 지연되어 다시 조회 중입니다 (' + n + '/' + max + ')...</span></div>'; } });
+      if (reqId !== bizReqId) return;
       const src = BIZ_SOURCE_URLS[type];
       const sourceLink = src ? '<div class="table-meta"><span>출처: <a href="' + src + '" target="_blank" rel="noopener">' + src + '</a></span></div>' : '';
-      if (!data.rows || !data.rows.length) { out.innerHTML = '<div class="state-box empty">검색된 결과가 없습니다.</div>' + sourceLink; pager.style.display = 'none'; return; }
+      if (!data.rows || !data.rows.length) { out.innerHTML = '<div class="state-box empty">정상 조회 완료 — 검색된 결과가 없습니다.</div>' + sourceLink; pager.style.display = 'none'; return; }
       let html = sourceLink + (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + esc(data.total) + '개사</strong>' + (data.snapDate ? ' · ' + esc(data.snapDate) + ' 기준 저장 자료' : '') + '</span></div>' : '') +
         '<div class="table-wrap"><table class="data-table"><thead><tr>' + BIZ_HEADS[type].map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
       for (const row of data.rows) html += '<tr>' + row.map((c, ci) => {
@@ -476,7 +533,15 @@
       document.getElementById('bizPageLabel').textContent = bizPage + '페이지';
       document.getElementById('bizPrev').disabled = bizPage <= 1;
       document.getElementById('bizNext').disabled = !data.hasNext;
-    } catch (e) { out.innerHTML = '<div class="state-box error">응답없음</div>'; pager.style.display = 'none'; }
+    } catch (e) {
+      if (reqId !== bizReqId) return;
+      const src = BIZ_SOURCE_URLS[type];
+      out.innerHTML = '<div class="state-box error">응답없음 — 조회에 실패해 등록 여부를 확인할 수 없습니다. 업체가 없는 것이 아니니 잠시 후 다시 조회하세요.' +
+        (e && e.errorCode ? ' (' + esc(e.errorCode) + ')' : '') +
+        '<br><button type="button" class="btn btn-outline btn-sm" style="margin-top:8px" onclick="searchBiz(bizPage)">다시 조회</button></div>' +
+        (src ? '<div class="table-meta"><span>출처: <a href="' + src + '" target="_blank" rel="noopener">' + src + '</a></span></div>' : '');
+      pager.style.display = 'none';
+    }
   }
   /*PURE-BIZ*/
   const normName = v => String(v || '').replace(/주식회사|\(주\)|㈜|\s/g, '').toLowerCase();
@@ -499,39 +564,69 @@
   function csvCell(v) { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }
   /*/PURE-BIZ*/
   let allState = null;
+  const BIZ_SERVER_GROUP = { fms1: 'fms', fms2: 'fms' };
+  const bizGroupLocks = {};
+  async function withBizGroupLock(type, fn) {
+    const group = BIZ_SERVER_GROUP[type];
+    if (!group) return fn();
+    const prev = bizGroupLocks[group] || Promise.resolve();
+    let release; const cur = new Promise(r => release = r);
+    bizGroupLocks[group] = prev.then(() => cur);
+    await prev;
+    try { return await fn(); } finally { release(); }
+  }
   async function runAllTypes(types) {
-    const st = allState; let idx = 0;
+    const st = allState; const runId = st.runId; let idx = 0;
     const worker = async () => {
       while (idx < types.length) {
-        if (st.cancelled) return;
+        if (st.cancelled || st.runId !== runId) return;
         const type = types[idx++];
         st.results[type].status = '조회 중'; renderAllBiz();
+        const t0 = Date.now();
         try {
-          const data = await fetchBizData(type, st.q.name, 1, { retries: 1, cancelled: () => st.cancelled });
+          const data = await withBizGroupLock(type, () => fetchBizData(type, st.q.name, 1, {
+            cancelled: () => st.cancelled || st.runId !== runId,
+            signal: st.controller ? st.controller.signal : null,
+            onRetry: (n, max) => { if (st.runId === runId && !st.cancelled) { st.results[type].status = '재시도 중 (' + n + '/' + max + ')'; renderAllBiz(); } }
+          }));
+          if (st.runId !== runId) return;
           if (st.cancelled) { st.results[type].status = '조회 취소'; continue; }
           st.results[type].data = data; st.results[type].rows = (data.rows || []).map(r => normalizeBizRow(type, r));
           st.results[type].status = st.results[type].rows.length ? '검색 결과 있음' : '검색 결과 없음';
           st.results[type].hasNext = !!data.hasNext; st.results[type].snapDate = data.snapDate || '';
+          st.results[type].errorCode = null;
         } catch (e) {
-          st.results[type].status = st.cancelled || (e && e.message === 'cancelled') ? '조회 취소' : (e && e.isTimeout ? '서버 응답시간 초과' : '조회 오류');
+          if (st.runId !== runId) return;
+          st.results[type].status = st.cancelled || (e && (e.isCancelled || e.message === 'cancelled')) ? '조회 취소' : (e && e.isTimeout ? '서버 응답시간 초과' : '조회 오류');
+          st.results[type].errorCode = (e && e.errorCode) || null;
         }
+        st.results[type].elapsedMs = Date.now() - t0;
         st.results[type].checkedAt = new Date().toLocaleString('ko-KR');
         renderAllBiz();
       }
     };
     await Promise.allSettled([worker(), worker(), worker()]);
+    if (st.runId !== runId || allState !== st) return;
     document.getElementById('allBtn').disabled = false;
     document.getElementById('allCancelBtn').disabled = true;
     document.getElementById('allRetryBtn').disabled = !Object.values(st.results).some(r => ['조회 오류','서버 응답시간 초과','조회 취소'].includes(r.status));
     document.getElementById('allCsvBtn').disabled = false;
     renderAllBiz();
   }
+  async function retryOneBiz(type) {
+    if (!allState || !allState.results[type]) return;
+    allState.cancelled = false;
+    allState.controller = new AbortController();
+    document.getElementById('allBtn').disabled = true; document.getElementById('allCancelBtn').disabled = false;
+    await runAllTypes([type]);
+  }
   async function searchAllBiz() {
     const name = document.getElementById('allName').value.trim();
     if (!name) { document.getElementById('allResult').textContent = '업체명을 입력하세요.'; return; }
     const types = [...document.querySelectorAll('.all-biz-type:checked')].map(el => el.value);
     if (!types.length) { document.getElementById('allResult').textContent = '조회 대상 업종을 선택하세요.'; return; }
-    allState = { cancelled: false, types, q: { name, ceo: document.getElementById('allCeo').value.trim(), addr: document.getElementById('allAddr').value.trim(), bno: document.getElementById('allBno').value.replace(/[^0-9]/g, '') }, results: {} };
+    if (allState && allState.controller) allState.controller.abort();
+    allState = { cancelled: false, runId: (allState ? allState.runId + 1 : 1), controller: new AbortController(), types, q: { name, ceo: document.getElementById('allCeo').value.trim(), addr: document.getElementById('allAddr').value.trim(), bno: document.getElementById('allBno').value.replace(/[^0-9]/g, '') }, results: {} };
     types.forEach(t => allState.results[t] = { status: '미조회', rows: [] });
     document.getElementById('allBtn').disabled = true;
     document.getElementById('allCancelBtn').disabled = false;
@@ -540,23 +635,25 @@
     renderAllBiz();
     await runAllTypes(types);
   }
-  function cancelAllBiz() { if (allState) { allState.cancelled = true; Object.values(allState.results).forEach(r => { if (r.status === '미조회' || r.status === '조회 중') r.status = '조회 취소'; }); renderAllBiz(); } }
+  function cancelAllBiz() { if (allState) { allState.cancelled = true; if (allState.controller) allState.controller.abort(); Object.values(allState.results).forEach(r => { if (r.status === '미조회' || r.status === '조회 중') r.status = '조회 취소'; }); renderAllBiz(); } }
   async function retryFailedBiz() {
     if (!allState) return;
     const types = allState.types.filter(t => ['조회 오류','서버 응답시간 초과','조회 취소'].includes(allState.results[t].status));
     if (!types.length) return;
     allState.cancelled = false;
+    allState.controller = new AbortController();
     document.getElementById('allBtn').disabled = true; document.getElementById('allCancelBtn').disabled = false;
     await runAllTypes(types);
   }
   function renderAllBiz() {
     if (!allState) return;
     const st = allState, vals = st.types.map(t => st.results[t]);
-    const done = vals.filter(r => !['미조회','조회 중'].includes(r.status)).length;
+    const isRunning = r => r.status === '미조회' || r.status === '조회 중' || r.status.indexOf('재시도 중') === 0;
+    const done = vals.filter(r => !isRunning(r)).length;
     const hit = vals.filter(r => r.status === '검색 결과 있음').length;
     const none = vals.filter(r => r.status === '검색 결과 없음').length;
     const fail = vals.filter(r => ['조회 오류','서버 응답시간 초과'].includes(r.status)).length;
-    const running = vals.filter(r => ['미조회','조회 중'].includes(r.status)).length;
+    const running = vals.filter(isRunning).length;
     document.getElementById('allProgress').innerHTML = '<p style="margin:4px 0">총 ' + st.types.length + '개 업종 중 ' + done + '개 조회 완료<br>검색 결과 있음 ' + hit + '건 / 검색 결과 없음 ' + none + '건 / 조회 실패 ' + fail + '건 / 조회 중 ' + running + '건</p><div class="progress-wrap"><div class="progress-bar" style="width:' + (st.types.length ? Math.round(done / st.types.length * 100) : 0) + '%"></div></div>';
     const onlyHit = document.getElementById('allOnlyHit').checked;
     const order = [...st.types].sort((a, b) => (st.results[b].status === '검색 결과 있음') - (st.results[a].status === '검색 결과 있음'));
@@ -565,9 +662,9 @@
       const r = st.results[t]; if (onlyHit && r.status !== '검색 결과 있음') continue;
       const label = (BIZ_TYPES.find(x => x[0] === t) || [t, t])[1];
       const judges = r.rows.length ? [...new Set(r.rows.map(n => judgeSameBiz(n, st.q)))].join(', ') : (r.status === '검색 결과 없음' ? '미확인' : '확인 불가');
-      html += '<tr><td>' + esc(label) + (r.snapDate ? '<br><span class="note-small">' + esc(r.snapDate) + ' 기준 저장 자료</span>' : '') + '</td><td>' + esc(r.status) + '</td><td>' +
+      html += '<tr><td>' + esc(label) + (r.snapDate ? '<br><span class="note-small">' + esc(r.snapDate) + ' 기준 저장 자료</span>' : '') + '</td><td>' + esc(r.status) + (r.errorCode ? '<br><span class="note-small">' + esc(r.errorCode) + '</span>' : '') + (r.elapsedMs != null && !isRunning(r) ? '<br><span class="note-small">' + (r.elapsedMs / 1000).toFixed(1) + '초</span>' : '') + '</td><td>' +
         (r.rows.length ? r.rows.length + '건' + (r.hasNext ? ' (추가 페이지 있음)' : '') : '-') + '</td><td>' + esc(judges) + '</td><td>' +
-        (r.rows.length ? '<button type="button" class="btn btn-outline btn-sm" onclick="toggleAllDetail(\'' + t + '\')">보기</button>' : (['조회 오류','서버 응답시간 초과'].includes(r.status) ? '재조회 버튼 이용' : '-')) + '</td>' +
+        (r.rows.length ? '<button type="button" class="btn btn-outline btn-sm" onclick="toggleAllDetail(\'' + t + '\')">보기</button>' : (['조회 오류','서버 응답시간 초과','조회 취소'].includes(r.status) ? '<button type="button" class="btn btn-outline btn-sm" onclick="retryOneBiz(\'' + t + '\')">재조회</button>' : '-')) + '</td>' +
         '<td><a href="' + BIZ_SOURCE_URLS[t] + '" target="_blank" rel="noopener">원본 사이트</a>' + (r.checkedAt ? '<br><span class="note-small">' + esc(r.checkedAt) + '</span>' : '') + '</td></tr>' +
         '<tr id="allDetail-' + t + '" style="display:none"><td colspan="6"></td></tr>';
     }
