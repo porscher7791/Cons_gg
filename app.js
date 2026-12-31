@@ -424,7 +424,7 @@
   const BIZ_SOURCE_URLS = {
     etis:'https://www.etis.or.kr/webs/qry/QryChaeList.jsp?topParam=5', ekacem:'https://www.ekacem.or.kr:446/cyber/comp2.asp',
     khba:'https://www.khba.or.kr/user/member/searchCompany.do', kica:'https://ictis.kica.or.kr/construct/assessment/compSearch',
-    keca:'https://www.keca.or.kr/ecic/ad/ad0101.do?menuCd=6047', ekffa:'https://www.ekffa.or.kr/fe/member/NR_listCompany.do?upKindcode=10&_m=41',
+    keca:'https://www.data.go.kr/data/15157295/fileData.do', ekffa:'https://www.ekffa.or.kr/fe/member/NR_listCompany.do?upKindcode=10&_m=41',
     mesr:'https://gris.gg.go.kr/mesr/selectMesurementList.do', ftims:'https://ftims.forest.go.kr/FTIMS/wrkbns/selectWrkBnsList.do',
     rnd:'https://www.rnd.or.kr/user/infoservice/search5.do', publicdesign:'https://publicdesign.kr/crtfExpertCorp/list/menu/885',
     fms1:'https://www.fms.or.kr/com/mainFrame.do', fms2:'https://www.fms.or.kr/com/mainFrame.do',
@@ -604,8 +604,8 @@
       return rebOut;
     }
     const isFms = type === 'fms1' || type === 'fms2';
-    // keca는 해외 접속 상시 차단이라 자동 재시도 없이 1회만, fms는 Worker 내부 재시도가 있어 2회까지.
-    const tryCap = type === 'keca' ? 1 : (isFms ? 2 : 3);
+    // fms는 Worker 내부 재시도가 있어 2회까지, 나머지는 3회.
+    const tryCap = isFms ? 2 : 3;
     const maxTry = Math.min(opts.retries != null ? opts.retries : 3, tryCap);
     const backoff = [2000, 5000, 10000];
     const clientRunId = opts.runId || ('r' + Date.now().toString(36));
@@ -622,7 +622,7 @@
       attemptsUsed = i + 1;
       const attemptStarted = Date.now();
       try {
-        const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/' + type + '?name=' + encodeURIComponent(name) + '&page=' + page + '&attempt=' + (i + 1) + '&run=' + encodeURIComponent(clientRunId), isFms ? 60000 : (type === 'keca' ? 20000 : 45000), { signal: opts.signal });
+        const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/' + type + '?name=' + encodeURIComponent(name) + '&page=' + page + '&attempt=' + (i + 1) + '&run=' + encodeURIComponent(clientRunId), isFms ? 60000 : 45000, { signal: opts.signal });
         if (!data || !Array.isArray(data.rows)) { const e = new Error('응답 데이터 형식 오류'); e.retryable = true; throw e; }
         if (data.status === 'upstream_error' || (data.status == null && data.debug)) {
           const e = new Error(data.errorMessage || '원본 서버 조회 실패');
@@ -668,8 +668,8 @@
       if (reqId !== bizReqId) return;
       const src = BIZ_SOURCE_URLS[type];
       const sourceLink = src ? '<div class="table-meta"><span>출처: <a href="' + src + '" target="_blank" rel="noopener">' + src + '</a></span></div>' : '';
-      if (!data.rows || !data.rows.length) { out.innerHTML = '<div class="state-box empty">정상 조회 완료 — 검색된 결과가 없습니다.</div>' + sourceLink; pager.style.display = 'none'; return; }
-      let html = sourceLink + (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + esc(data.total) + '개사</strong>' + (data.snapDate ? ' · ' + esc(data.snapDate) + ' 기준 저장 자료' : '') + '</span></div>' : '') +
+      if (!data.rows || !data.rows.length) { out.innerHTML = '<div class="state-box empty">정상 조회 완료 — 검색된 결과가 없습니다.' + (data.snapDate ? ' (' + esc(data.snapDate) + ' 기준 자료)' : '') + '</div>' + sourceLink; pager.style.display = 'none'; return; }
+      let html = sourceLink + (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + esc(data.total) + '개사</strong>' + (data.snapDate ? ' · ' + esc(data.snapDate) + ' 기준 자료' : '') + '</span></div>' : '') +
         '<div class="table-wrap"><table class="data-table"><thead><tr>' + BIZ_HEADS[type].map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
       for (const row of data.rows) html += '<tr>' + row.map((c, ci) => {
         if (type === 'reb' && ci === row.length - 1) return '<td style="color:' + (c === '등록완료' ? '#1565c0' : '#d32f2f') + ';font-weight:600">' + esc(c) + '</td>';
@@ -683,9 +683,7 @@
     } catch (e) {
       if (reqId !== bizReqId) return;
       const src = BIZ_SOURCE_URLS[type];
-      out.innerHTML = '<div class="state-box error">' + (type === 'keca'
-        ? '전기공사업 원본이 해외 서버 접속을 끊어 이 페이지에서는 조회할 수 없습니다. 업체가 없는 것이 아니니 아래 출처 링크에서 직접 확인하세요.'
-        : '응답없음 — 조회에 실패해 등록 여부를 확인할 수 없습니다. 업체가 없는 것이 아니니 잠시 후 다시 조회하세요.') +
+      out.innerHTML = '<div class="state-box error">' + esc((e && e.data && e.data.errorMessage) || '응답없음 — 조회에 실패해 등록 여부를 확인할 수 없습니다. 업체가 없는 것이 아니니 잠시 후 다시 조회하세요.') +
         (e && e.errorCode ? ' (' + esc(e.errorCode) + ')' : '') +
         '<br><button type="button" class="btn btn-outline btn-sm" style="margin-top:8px" onclick="searchBiz(bizPage)">다시 조회</button></div>' +
         (src ? '<div class="table-meta"><span>출처: <a href="' + src + '" target="_blank" rel="noopener">' + src + '</a></span></div>' : '');
@@ -848,7 +846,7 @@
       const r = st.results[t]; if (onlyHit && r.status !== '검색 결과 있음') continue;
       const label = (BIZ_TYPES.find(x => x[0] === t) || [t, t])[1];
       const judges = r.rows.length ? [...new Set(r.rows.map(n => judgeSameBiz(n, st.q)))].join(', ') : (r.status === '검색 결과 없음' ? '미확인' : '확인 불가');
-      html += '<tr><td>' + esc(label) + (r.snapDate ? '<br><span class="note-small">' + esc(r.snapDate) + ' 기준 저장 자료</span>' : '') + '</td><td>' + esc(r.status) + (r.errorCode ? '<br><span class="note-small">' + esc(r.errorCode) + '</span>' : '') + (r.elapsedMs != null && !isRunning(r) ? '<br><span class="note-small">' + (r.elapsedMs / 1000).toFixed(1) + '초' + (r.attempts ? ' · 시도 ' + r.attempts + '회' : '') + '</span>' : '') + '</td><td>' +
+      html += '<tr><td>' + esc(label) + (r.snapDate ? '<br><span class="note-small">' + esc(r.snapDate) + ' 기준 자료</span>' : '') + '</td><td>' + esc(r.status) + (r.errorCode ? '<br><span class="note-small">' + esc(r.errorCode) + '</span>' : '') + (r.elapsedMs != null && !isRunning(r) ? '<br><span class="note-small">' + (r.elapsedMs / 1000).toFixed(1) + '초' + (r.attempts ? ' · 시도 ' + r.attempts + '회' : '') + '</span>' : '') + '</td><td>' +
         (r.rows.length ? r.rows.length + '건' + (r.totalCount != null && r.totalCount > r.rows.length ? ' / 전체 ' + r.totalCount + '건' : '') + (r.pagesFetched > 1 ? ' (' + r.pagesFetched + '페이지 조회)' : '') + (r.incomplete ? '<br><span class="note-small" style="color:#d32f2f;font-weight:600">일부만 조회됨 — 전체 확인 필요</span>' : '') : '-') + '</td><td>' + esc(judges) + '</td><td>' +
         (r.rows.length ? '<button type="button" class="btn btn-outline btn-sm" onclick="toggleAllDetail(\'' + t + '\')">보기</button>' : (['조회 오류','서버 응답시간 초과','조회 취소'].includes(r.status) ? '<button type="button" class="btn btn-outline btn-sm" onclick="retryOneBiz(\'' + t + '\')">재조회</button>' : '-')) + '</td>' +
         '<td><a href="' + BIZ_SOURCE_URLS[t] + '" target="_blank" rel="noopener">원본 사이트</a>' + (r.checkedAt ? '<br><span class="note-small">' + esc(r.checkedAt) + '</span>' : '') + '</td></tr>' +
