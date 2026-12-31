@@ -139,6 +139,33 @@ a{color:inherit;text-decoration:none}
 #fineResult table tr:last-child td{font-size:1.5rem;font-weight:800;color:#003a7a}
 #fineResult table tr:last-child th{font-size:1rem}
 @media(max-width:768px){.fine-grid{grid-template-columns:1fr!important}#fineResult table tr:last-child td{font-size:1.25rem}}
+/* 조회 5 자본금: 단계 표시 + 접기 */
+.cap-step{border:1px solid #d7e0ec;border-radius:12px;padding:14px 16px;margin-top:12px}
+.cap-step:first-child{margin-top:0}
+.cap-step-title{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:12px}
+.cap-step-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--gg-blue);color:#fff;font-size:.8rem;font-weight:800;flex-shrink:0}
+.cap-step-sub{margin-left:auto;font-size:.8rem;color:var(--text-muted);font-weight:600;text-align:right}
+details.cap-step>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-weight:700}
+details.cap-step>summary::-webkit-details-marker{display:none}
+details.cap-step>summary::after{content:"펼치기 ▾";color:var(--gg-blue);font-size:.85em;font-weight:600;white-space:nowrap}
+details.cap-step[open]>summary::after{content:"접기 ▴"}
+details.cap-step[open]>summary{margin-bottom:12px}
+.cap-tabs{display:flex;gap:8px;margin-bottom:10px}
+.cap-tab{flex:1;padding:9px 8px;border:1px solid #c9d6e8;border-radius:8px;background:#fff;cursor:pointer;font-family:inherit;font-size:.92rem;font-weight:600;color:var(--text-sub)}
+.cap-tab.active{background:var(--gg-blue);color:#fff;border-color:var(--gg-blue)}
+.cap-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}
+.cap-list .fine-check{margin:0;padding:7px 9px;border:1px solid var(--border-light);border-radius:8px;background:#fbfcfe;align-items:center}
+.cap-list .fine-check input{margin:0}
+.cap-list .fine-check:has(input:checked){background:var(--gg-blue-light);border-color:var(--gg-blue);font-weight:600}
+.cap-selected{font-size:.84rem;color:var(--text-sub);margin-top:10px}
+.cap-warn{color:#c00;font-size:.85rem;margin-top:8px}
+.cap-result-main{font-size:1.05rem}
+.cap-result-amt{font-size:1.45rem;font-weight:800;color:var(--gg-blue-dark)}
+.cap-result-sub{font-size:.88rem;color:var(--text-sub);margin-top:2px}
+.cap-detail{margin-top:10px;border-top:1px solid rgba(0,0,0,.08);padding-top:8px}
+.cap-detail>summary{cursor:pointer;font-weight:600;font-size:.9rem;color:var(--gg-blue-dark)}
+.cap-detail-body{margin-top:8px;font-size:.92rem;line-height:1.65}
+@media(max-width:768px){.cap-list{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.cap-result-amt{font-size:1.25rem}}
 </style>
 </head>
 <body>
@@ -273,31 +300,40 @@ a{color:inherit;text-decoration:none}
     <article class="card card-search">
     <div class="card-header"><div class="card-title-group"><span class="card-badge orange">조회 5</span><h2>자본금 기준 판정</h2></div><span class="card-source">건설산업기본법 시행령 제16조 · [별표 2]</span></div>
     <div class="card-body">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px" class="fine-grid">
-        <div class="form-field"><label class="form-label" for="capMode">등록 유형</label><select id="capMode" class="form-select" onchange="calcCap()"><option value="add">기존 보유 업종에 추가 등록</option><option value="first">최초 동시 등록 (보유 업종 없음)</option><option value="hold">보유 업종 기준만 판정 (특례 없음)</option></select></div>
-        <div class="form-field"><label class="form-label" for="capType">사업자 구분</label><select id="capType" class="form-select" onchange="calcCap()"><option value="corp">법인 (자본금)</option><option value="indiv">개인 (영업용자산평가액)</option></select></div>
+      <div class="cap-step">
+        <div class="cap-step-title"><span class="cap-step-num">1</span>등록 유형 · 사업자 구분 · 신청 시점</div>
+        <div style="display:grid;grid-template-columns:1.2fr .8fr 1fr;gap:16px" class="fine-grid">
+          <div class="form-field"><label class="form-label" for="capMode">등록 유형</label><select id="capMode" class="form-select" onchange="calcCap()"><option value="add">기존 보유 업종에 추가 등록</option><option value="first">최초 동시 등록 (보유 업종 없음)</option><option value="hold">보유 업종 기준만 판정 (특례 없음)</option></select></div>
+          <div class="form-field"><label class="form-label" for="capType">사업자 구분</label><select id="capType" class="form-select" onchange="calcCap()"><option value="corp">법인 (자본금)</option><option value="indiv">개인 (영업용자산평가액)</option></select></div>
+          <div class="form-field"><label class="form-label" for="capEra">추가등록 신청 시점</label><select id="capEra" class="form-select" onchange="calcCap()"><option value="after">2023.5.9 이후 (현행)</option><option value="before">2023.5.9 전 (종전)</option></select></div>
+        </div>
       </div>
-      <div id="capHeldWrap">
-        <div class="form-label" style="margin-top:12px">보유 업종 (여러 개 선택 가능)</div>
-        <div id="capBizList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin:8px 0 14px"></div>
+      <div class="cap-step">
+        <div class="cap-step-title"><span class="cap-step-num">2</span>업종 선택<span class="cap-step-sub" id="capSelSummary">선택 없음</span></div>
+        <div class="cap-tabs" id="capTabs">
+          <button type="button" class="cap-tab active" id="capTabHeld" onclick="capShowList('held')">보유 업종 (<span id="capHeldCount">0</span>)</button>
+          <button type="button" class="cap-tab" id="capTabAdd" onclick="capShowList('add')"><span id="capAddLabel">추가 등록 업종</span> (<span id="capAddCount">0</span>)</button>
+        </div>
+        <div id="capHeldWrap"><div id="capBizList" class="cap-list"></div></div>
+        <div id="capAddWrap" style="display:none"><div id="capAddList" class="cap-list"></div></div>
+        <div class="cap-selected" id="capSelLine">선택한 업종이 없습니다.</div>
       </div>
-      <div id="capAddWrap">
-        <div class="form-label" style="margin-top:12px" id="capAddLabel">추가 등록 업종 (여러 개 선택 가능)</div>
-        <div id="capAddList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin:8px 0 14px"></div>
-      </div>
-      <details id="capGate" open style="margin:10px 0">
-        <summary style="cursor:pointer;font-weight:700">선행 확인 사항 (특례 요건)</summary>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:10px" class="fine-grid">
+      <details id="capGate" class="cap-step">
+        <summary><span class="cap-step-num">3</span>특례 요건 확인<span class="cap-step-sub" id="capGateSummary">미확인 3건</span></summary>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px" class="fine-grid">
           <div class="form-field"><label class="form-label" for="capUsed">과거 제16조제1항제1호 특례 사용</label><select id="capUsed" class="form-select" onchange="calcCap()"><option value="unknown">미확인 (등록대장·이력 확인 필요)</option><option value="no">사용한 적 없음</option><option value="yes">사용한 적 있음</option></select></div>
           <div class="form-field"><label class="form-label" for="capLong">15년 이상 건설업 영위</label><select id="capLong" class="form-select" onchange="calcCap()"><option value="unknown">미확인</option><option value="yes">예</option><option value="no">아니오</option></select></div>
           <div class="form-field"><label class="form-label" for="capClean">최근 10년 영업정지 등 처분·벌칙 없음</label><select id="capClean" class="form-select" onchange="calcCap()"><option value="unknown">미확인</option><option value="yes">예 (없음)</option><option value="no">아니오 (있음)</option></select></div>
         </div>
-        <p class="note-small">제16조제2항 특례는 제1항제1호 특례를 인정받은 자 중 15년 이상 영위 + 최근 10년간 법 제82조·제82조의2·제83조 처분 및 법 위반 벌칙이 없는 경우 1회에 한정됩니다. 둘 이상 동시 추가 시 제3항에 따라 제1항·제2항을 각각 적용받을 수 있습니다.</p>
+        <p class="note-small" style="margin-top:10px">제16조제2항 특례는 제1항제1호 특례를 인정받은 자 중 15년 이상 영위 + 최근 10년간 법 제82조·제82조의2·제83조 처분 및 법 위반 벌칙이 없는 경우 1회에 한정됩니다. 둘 이상 동시 추가 시 제3항에 따라 제1항·제2항을 각각 적용받을 수 있습니다. 제1항은 2023.5.9 개정으로 "1회에 한정"에서 "1개 업종에 한정"으로 바뀌어, 개정 후 신청은 과거 특례 적용 횟수와 관계없이 적용됩니다(대통령령 제33456호 부칙 제2조). 개정 전 신청을 판단할 때만 위 신청 시점을 "2023.5.9 전"으로 바꾸세요.</p>
       </details>
-      <div class="form-field"><label class="form-label" for="capAmt">자본금 (원)</label><input id="capAmt" class="form-input text-right" type="text" inputmode="numeric" placeholder="예: 150,000,000" oninput="calcCap()"></div>
-      <div style="color:#c00;font-weight:700;font-size:.9rem;margin-top:10px">※ 다른 법령에 따른 업종(전기공사업, 정보통신공사업 등) 보유 시 해당 겸업자본을 차감해야 합니다.</div>
-      <div class="result-box accent result" id="capResult">보유 업종과 추가 업종을 선택하세요.</div>
-      <button type="button" class="btn btn-outline btn-block" style="margin-top:12px" onclick="openCapTest()">자본금 테스트(개발중) 페이지 열기</button>
+      <div class="cap-step">
+        <div class="cap-step-title"><span class="cap-step-num">4</span>자본금 입력 · 판정</div>
+        <div class="form-field"><label class="form-label" for="capAmt">자본금 (원)</label><input id="capAmt" class="form-input text-right" type="text" inputmode="numeric" placeholder="예: 150,000,000" oninput="calcCap()"></div>
+        <div class="cap-warn">※ 다른 법령에 따른 업종(전기공사업, 정보통신공사업 등) 보유 시 해당 겸업자본을 차감해야 합니다.</div>
+        <div class="result-box accent result" id="capResult">보유 업종과 추가 업종을 선택하세요.</div>
+        <button type="button" class="btn btn-outline btn-block" style="margin-top:12px" onclick="openCapTest()">자본금 테스트(개발중) 페이지 열기</button>
+      </div>
     </div>
   </article>
 </section>
@@ -406,6 +442,6 @@ a{color:inherit;text-decoration:none}
 </div></main>
 <footer class="site-footer"><div class="container footer-inner"><span>경기도청 건설업조사팀 · 내부 업무용 도구 페이지. 공식 서비스가 아닙니다.</span><span id="visit-count">방문자 수 확인 중…</span></div></footer>
 
-<script src="app.js?v=20261231-6"></script>
+<script src="app.js?v=20261231-7"></script>
 <script>fetch("https://abacus.jasoncameron.dev/hit/porscher7791-cons-gg/visits").then(r=>r.json()).then(d=>{document.getElementById("visit-count").textContent="방문자 수: "+Number(d.value).toLocaleString()+"명"}).catch(()=>{document.getElementById("visit-count").textContent=""})</script></body>
 </html>

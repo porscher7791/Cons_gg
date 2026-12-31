@@ -1042,9 +1042,10 @@
   ];
   (function(){
     const held=document.getElementById('capBizList');
-    if(held) held.innerHTML=CAP.map((c,i)=>'<label class="fine-check"><input type="checkbox" class="cap-biz" value="'+i+'" onchange="calcCap()"> '+c[0]+'</label>').join('');
+    const capLabel=(c,i)=>c[0]+(i===19?' (2023.12.31까지)':'');
+    if(held) held.innerHTML=CAP.map((c,i)=>'<label class="fine-check"><input type="checkbox" class="cap-biz" value="'+i+'" onchange="calcCap()"> '+capLabel(c,i)+'</label>').join('');
     const add=document.getElementById('capAddList');
-    if(add) add.innerHTML=CAP.map((c,i)=>'<label class="fine-check"><input type="checkbox" class="cap-add" value="'+i+'" onchange="calcCap()"> '+c[0]+'</label>').join('');
+    if(add) add.innerHTML=CAP.map((c,i)=>'<label class="fine-check"><input type="checkbox" class="cap-add" value="'+i+'" onchange="calcCap()"> '+capLabel(c,i)+'</label>').join('');
   })();
 
   // 시행령 제16조 자본금 특례 계산 엔진 (순수 함수, 테스트 가능)
@@ -1052,7 +1053,8 @@
   //   registrationType:'additional'|'initial_simultaneous',
   //   ownedIndustries:[업종명|index], addedIndustries:[업종명|index],
   //   usedArt16Para1CapitalRule:bool|null, is15YearsOrMore:bool|null,
-  //   noPenaltyOrFineLast10Years:bool|null}
+  //   noPenaltyOrFineLast10Years:bool|null,
+  //   applicationDate:'YYYY-MM-DD'|era:'after'|'before' (2023.5.9 개정 전후, 기본 after)}
   // JSON 스키마 출력: {baseTotalCapital, capLimit, appliedSlots, totalDiscount,
   //   finalRequiredCapital, appliedDetails, flags}
   // (내부 UI 입력 mode/held/add/used/long15/clean10 도 함께 받는다)
@@ -1072,6 +1074,10 @@
     if(inp.usedArt16Para1CapitalRule!==undefined) inp.used=tri(inp.usedArt16Para1CapitalRule);
     if(inp.is15YearsOrMore!==undefined) inp.long15=tri(inp.is15YearsOrMore);
     if(inp.noPenaltyOrFineLast10Years!==undefined) inp.clean10=tri(inp.noPenaltyOrFineLast10Years);
+    // 2023.5.9 개정(대통령령 제33456호): 제1항 '1회에 한정'→'1개 업종에 한정',
+    // 부칙 제2조에 따라 시행 이후 추가 신청부터 적용. 기본값은 현행(after).
+    if(inp.applicationDate) inp.era=String(inp.applicationDate)>='2023-05-09'?'after':'before';
+    if(inp.era!=='before') inp.era='after';
     const val=i=>inp.indiv?CAP[i][2]:CAP[i][1];
     const held=(inp.held||[]).slice(), add=(inp.add||[]).slice();
     const flags=[], basis=[], allocations=[];
@@ -1102,7 +1108,18 @@
         baseMax=val(sortedHeld[0]); baseName=CAP[sortedHeld[0]][0];
       }
       if(!add.length){ /* 추가 없음 */ }
+      else if(inp.era==='after'){
+        // 2023.5.9 이후 신청: 제1항은 '1개 업종에 한정'으로 과거 특례 적용
+        // 횟수와 관계없이 적용 (건설업 관리규정 제2장 3.아.(2)).
+        slots=[{para:'제1항제1호'}];
+        if(inp.used==='yes') basis.push('2023.5.9 개정 후 신청: 과거 제1항 특례 사용 이력이 있어도 제1항을 다시 적용 (1개 업종 한정, 적용 횟수 무관)');
+        if(add.length>=2){
+          if(faithful){ slots.push({para:'제2항(제3항 동시 적용)'}); }
+          else if(faithfulUnknown){ flags.push('2개 이상 동시 추가 시 제2항 추가 특례는 15년 영위·최근 10년 무처분 요건 확인 후 확정 가능 (현재 미확인이라 1개만 적용)'); }
+        }
+      }
       else if(inp.used==='no'){
+        // 2023.5.9 전 신청: 종전 규정 '1회에 한정'
         slots=[{para:'제1항제1호'}];
         if(add.length>=2){
           if(faithful){ slots.push({para:'제2항(제3항 동시 적용)'}); }
@@ -1111,14 +1128,12 @@
       } else if(inp.used==='yes'){
         if(faithful){ slots=[{para:'제2항'}]; }
         else if(faithfulUnknown){ flags.push('기존 특례 사용 이력이 있어 제2항 특례는 15년 영위·최근 10년 무처분 요건 확인 후 확정 가능 (현재 미확인이라 미적용)'); }
-        else { basis.push('기존 특례 사용 + 장기 성실 요건 미충족: 추가 특례 없음'); }
-        if(add.length>=2&&faithful) flags.push('기존 특례 사용 후 2개 이상 동시 추가 시 제3항으로 제1항까지 다시 적용되는지는 등록관청·국토교통부 질의회신 확인 필요 (현재 제2항 1개만 적용)');
+        else { basis.push('2023.5.9 전 신청 + 기존 특례 사용(종전 1회 한정) + 장기 성실 요건 미충족: 추가 특례 없음'); }
+        if(add.length>=2&&faithful) flags.push('2023.5.9 전 신청에서 기존 특례 사용 후 2개 이상 동시 추가 시 제3항 적용 범위는 등록관청·국토교통부 질의회신 확인 필요 (현재 제2항 1개만 적용)');
       } else { // unknown
-        flags.push('과거 제16조제1항제1호 특례 사용 여부 미확인: 등록대장·이력 확인 전에는 특례 확정 불가 (현재 제1항제1호 1개만 가정 적용)');
+        flags.push('2023.5.9 전 신청으로 판단하려면 과거 제16조제1항제1호 특례 사용 여부 확인 필요: 등록대장·이력 확인 전에는 특례 확정 불가 (현재 제1항제1호 1개만 가정 적용)');
         slots=[{para:'제1항제1호(가정)'}];
       }
-      // 관리규정 해석 차이 고지
-      if(inp.used==='yes') flags.push('건설업 관리규정 제2장 3.아.(2)는 "1개 업종에 한정"을 적용 시점 기준·적용 횟수 무관으로 해석하므로, 기존 특례 이력이 있어도 제1항 적용이 가능한지는 등록관청 확인 필요');
     }
 
     const limit=baseMax/2;
@@ -1154,6 +1169,7 @@
       indiv:document.getElementById('capType').value==='indiv',
       held:mode==='first'?[]:[...document.querySelectorAll('.cap-biz:checked')].map(el=>+el.value),
       add:mode==='hold'?[]:[...document.querySelectorAll('.cap-add:checked')].map(el=>+el.value),
+      era:document.getElementById('capEra').value,
       used:document.getElementById('capUsed').value,
       long15:document.getElementById('capLong').value,
       clean10:document.getElementById('capClean').value
@@ -1164,14 +1180,43 @@
     const url='test-cap.html'+(r.need>0?'?need='+Math.round(r.need):'');
     window.open(url,'_blank','noopener');
   }
+  let capListView='held';
+  function capShowList(v){ capListView=v; calcCap(); }
   function calcCap(){
     const inp=capInputs();
+    // 단계 2: 보유/추가 탭 전환 (한 번에 한 목록만 표시)
+    if(inp.mode==='first') capListView='add';
+    if(inp.mode==='hold') capListView='held';
     const heldWrap=document.getElementById('capHeldWrap'), addWrap=document.getElementById('capAddWrap'), gate=document.getElementById('capGate');
-    if(heldWrap) heldWrap.style.display=inp.mode==='first'?'none':'';
-    if(addWrap) addWrap.style.display=inp.mode==='hold'?'none':'';
+    const tabs=document.getElementById('capTabs'), tabHeld=document.getElementById('capTabHeld'), tabAdd=document.getElementById('capTabAdd');
+    if(tabs) tabs.style.display=inp.mode==='add'?'':'none';
+    if(tabHeld) tabHeld.classList.toggle('active',capListView==='held');
+    if(tabAdd) tabAdd.classList.toggle('active',capListView==='add');
+    if(heldWrap) heldWrap.style.display=capListView==='held'?'':'none';
+    if(addWrap) addWrap.style.display=capListView==='add'?'':'none';
     if(gate) gate.style.display=inp.mode==='add'?'':'none';
     const addLabel=document.getElementById('capAddLabel');
-    if(addLabel) addLabel.textContent=inp.mode==='first'?'신청 업종 (여러 개 선택 가능)':'추가 등록 업종 (여러 개 선택 가능)';
+    if(addLabel) addLabel.textContent=inp.mode==='first'?'신청 업종':'추가 등록 업종';
+    const heldCount=document.getElementById('capHeldCount'), addCount=document.getElementById('capAddCount');
+    if(heldCount) heldCount.textContent=inp.held.length;
+    if(addCount) addCount.textContent=inp.add.length;
+    const selSummary=document.getElementById('capSelSummary');
+    if(selSummary) selSummary.textContent=(inp.held.length||inp.add.length)
+      ? (inp.mode==='first'?'신청 '+inp.add.length+'개':inp.mode==='hold'?'보유 '+inp.held.length+'개':'보유 '+inp.held.length+'개 · 추가 '+inp.add.length+'개')
+      : '선택 없음';
+    const selLine=document.getElementById('capSelLine');
+    if(selLine){
+      const parts=[];
+      if(inp.held.length) parts.push('보유: '+inp.held.map(i=>CAP[i][0]).join(', '));
+      if(inp.add.length) parts.push((inp.mode==='first'?'신청: ':'추가: ')+inp.add.map(i=>CAP[i][0]).join(', '));
+      selLine.textContent=parts.length?parts.join('  |  '):'선택한 업종이 없습니다.';
+    }
+    // 단계 3: 접힌 상태에서도 미확인 건수 표시
+    const gateSummary=document.getElementById('capGateSummary');
+    if(gateSummary){
+      const unknown=[inp.used,inp.long15,inp.clean10].filter(v=>v==='unknown').length;
+      gateSummary.textContent=unknown?'미확인 '+unknown+'건':'확인 완료';
+    }
 
     const amtEl=document.getElementById('capAmt');
     const raw=amtEl.value.replace(/[^0-9]/g,'');
@@ -1183,36 +1228,46 @@
 
     const overlap=inp.held.filter(i=>inp.add.includes(i));
     if(overlap.length){ out.innerHTML='<b style="color:#c00">보유 업종과 추가 업종이 겹칩니다:</b> '+overlap.map(i=>CAP[i][0]).join(', ')+' — 한쪽에서 해제하세요.'; return; }
-    if(inp.mode==='add'&&!inp.held.length){ out.innerHTML='보유 업종을 선택하세요.'; return; }
-    if(inp.mode!=='hold'&&!inp.add.length){ out.innerHTML=inp.mode==='first'?'신청 업종을 선택하세요.':'추가 등록 업종을 선택하세요.'; return; }
-    if(inp.mode==='hold'&&!inp.held.length){ out.innerHTML='보유 업종을 선택하세요.'; return; }
+    if(inp.mode==='add'&&!inp.held.length){ out.innerHTML='2단계에서 보유 업종을 선택하세요.'; return; }
+    if(inp.mode!=='hold'&&!inp.add.length){ out.innerHTML=inp.mode==='first'?'2단계에서 신청 업종을 선택하세요.':'2단계에서 추가 등록 업종을 선택하세요.'; return; }
+    if(inp.mode==='hold'&&!inp.held.length){ out.innerHTML='2단계에서 보유 업종을 선택하세요.'; return; }
 
     const r=computeCapSpecial(inp);
     if(!r.sum){ out.innerHTML='선택 업종은 자본금 기준이 없습니다.'; return; }
-    let html='';
-    if(inp.held.length) html+='보유: '+inp.held.map(i=>CAP[i][0]+' '+won(val(i))).join(' + ')+'<br>';
-    if(inp.add.length) html+=(inp.mode==='first'?'신청: ':'추가: ')+inp.add.map(i=>CAP[i][0]+' '+won(val(i))).join(' + ')+'<br>';
-    html+='단순 합산액: <b>'+won(r.sum)+'</b>';
-    if(r.allocations.length){
-      html+='<br>특례 한도: 기준 업종 '+r.baseName+' '+won(r.baseMax)+'의 2분의 1 = '+won(r.limit);
-      r.allocations.forEach(a=>{ html+='<br>· '+a.name+' — 시행령 제16조'+a.para+' 특례 인정액 <b>'+won(a.amount)+'</b> (추가 업종 기준 '+won(a.standard)+'의 2분의 1과 한도 중 적은 금액)'; });
-      html+='<br>특례 감면액 합계: <b>−'+won(r.recognition)+'</b>';
-    } else if(inp.mode!=='hold'){
-      html+='<br>적용 가능한 자본금 특례가 없습니다.';
-    }
-    r.basis.forEach(b=>{ html+='<br><span class="note-small">'+b+'</span>'; });
-    html+='<br>최종 기준자본금: <b>'+won(r.need)+' 이상</b>';
+
+    // 판정 결과: 핵심 금액만 먼저, 상세 내역은 접기
+    let html='<div class="cap-result-main">최종 기준자본금 <span class="cap-result-amt">'+won(r.need)+'</span> 이상</div>';
+    let sub='단순 합산 '+won(r.sum);
+    if(r.allocations.length) sub+=' · 특례 감면 −'+won(r.recognition);
+    else if(inp.mode!=='hold') sub+=' · 적용 가능한 특례 없음';
+    html+='<div class="cap-result-sub">'+sub+'</div>';
     if(amt){
-      if(amt>=r.need) html+='<br>입력 <b>'+won(amt)+'</b> → <b style="color:#0a7a33">충족</b> (초과 '+won(amt-r.need)+')';
-      else html+='<br>입력 <b>'+won(amt)+'</b> → <b style="color:#c00">미달</b> (부족 '+won(r.need-amt)+')';
+      if(amt>=r.need) html+='<div class="cap-result-sub">입력 '+won(amt)+' → <b style="color:#0a7a33">충족</b> (초과 '+won(amt-r.need)+')</div>';
+      else html+='<div class="cap-result-sub">입력 '+won(amt)+' → <b style="color:#c00">미달</b> (부족 '+won(r.need-amt)+')</div>';
     }
     const all=[...inp.held,...inp.add];
-    if(all.includes(2)&&(all.includes(0)||all.includes(1))) html+='<br><b style="color:#c00">※ 토목공사업·건축공사업은 토목건축공사업과 동일한 종류로 보아 중복 보유할 수 없습니다 (건설업 관리규정 제2장 2).</b>';
-    r.flags.forEach(f=>{ html+='<br><b style="color:#c00">※ 확인 필요: '+f+'</b>'; });
-    if(r.para2Used) html+='<br><b style="color:#c00">※ 사후관리: 제16조제2항 특례로 등록한 이후 처분·벌칙을 받으면, 그 날부터 60일 이내에 추가로 등록한 업종의 최저자본금기준을 갖춰야 합니다 (제2항 단서).</b>';
-    html+='<br><span class="note-small">근거: 건설산업기본법 시행령 제16조(2026. 6. 23. 시행), [별표 2]. 산정값은 법정 기준자본금이며, 기업진단 실질자본금(겸업자산·부채·가지급금 등 반영)과 공제조합 출자·보증가능금액확인서는 별도 대조가 필요합니다. 특례 인정 후 기존 업종을 폐업하면 등록기준 보완 여부를 판단해야 합니다. 별표 2 비고 제3호 다목(기능장 등 자본금 감경)과 제16조 특례는 한 업종에 중복 적용할 수 없습니다.</span>';
+    const dupWarn=(all.includes(2)&&(all.includes(0)||all.includes(1)));
+    const facilityWarn=all.includes(19);
+    const warnCount=r.flags.length+(r.para2Used?1:0)+(dupWarn?1:0)+(facilityWarn?1:0);
+    let detail='';
+    if(inp.held.length) detail+='보유: '+inp.held.map(i=>CAP[i][0]+' '+won(val(i))).join(' + ')+'<br>';
+    if(inp.add.length) detail+=(inp.mode==='first'?'신청: ':'추가: ')+inp.add.map(i=>CAP[i][0]+' '+won(val(i))).join(' + ')+'<br>';
+    detail+='단순 합산액: <b>'+won(r.sum)+'</b>';
+    if(r.allocations.length){
+      detail+='<br>특례 한도: 기준 업종 '+r.baseName+' '+won(r.baseMax)+'의 2분의 1 = '+won(r.limit);
+      r.allocations.forEach(a=>{ detail+='<br>· '+a.name+' — 시행령 제16조'+a.para+' 특례 인정액 <b>'+won(a.amount)+'</b> (추가 업종 기준 '+won(a.standard)+'의 2분의 1과 한도 중 적은 금액)'; });
+      detail+='<br>특례 감면액 합계: <b>−'+won(r.recognition)+'</b>';
+    }
+    r.basis.forEach(b=>{ detail+='<br><span class="note-small">'+b+'</span>'; });
+    if(facilityWarn) detail+='<br><b style="color:#c00">※ 시설물유지관리업은 2023.12.31까지만 효력이 있습니다 (대통령령 제31328호 부칙 제2조). 2024.1.1 이후에는 전환한 업종으로 선택하세요. 전환 업체의 등록기준 유예(2026.12.31까지, 추가유예 대상은 2029.12.31까지) 해당 여부는 별도 확인이 필요합니다.</b>';
+    if(dupWarn) detail+='<br><b style="color:#c00">※ 토목공사업·건축공사업은 토목건축공사업과 동일한 종류로 보아 중복 보유할 수 없습니다 (건설업 관리규정 제2장 2).</b>';
+    r.flags.forEach(f=>{ detail+='<br><b style="color:#c00">※ 확인 필요: '+f+'</b>'; });
+    if(r.para2Used) detail+='<br><b style="color:#c00">※ 사후관리: 제16조제2항 특례로 등록한 이후 처분·벌칙을 받으면, 그 날부터 60일 이내에 추가로 등록한 업종의 최저자본금기준을 갖춰야 합니다 (제2항 단서).</b>';
+    detail+='<br><span class="note-small">근거: 건설산업기본법 시행령 제16조(2026. 6. 23. 시행), [별표 2]. 산정값은 법정 기준자본금이며, 기업진단 실질자본금(겸업자산·부채·가지급금 등 반영)과 공제조합 출자·보증가능금액확인서는 별도 대조가 필요합니다. 특례 인정 후 기존 업종을 폐업하면 등록기준 보완 여부를 판단해야 합니다. 별표 2 비고 제3호 다목(기능장 등 자본금 감경)과 제16조 특례는 한 업종에 중복 적용할 수 없습니다.</span>';
+    html+='<details class="cap-detail"><summary>상세 내역'+(warnCount?' · <span style="color:#c00">확인 필요 '+warnCount+'건</span>':'')+'</summary><div class="cap-detail-body">'+detail+'</div></details>';
     out.innerHTML=html;
   }
+  if(typeof document!=='undefined'&&document.getElementById&&document.getElementById('capMode')) calcCap();
 
 // 날짜 입력: 달력 선택(type=date) 유지 + 키보드 yyyy→mm→dd 자동 이동 보완
 // 브라우저 기본 동작 한계: type=date 내부 구간(연/월/일)은 JS로 직접 포커스할 수 없고,
