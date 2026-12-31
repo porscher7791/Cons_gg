@@ -34,6 +34,35 @@
     } finally { clearTimeout(timer); if (opts.signal) opts.signal.removeEventListener('abort', onExtAbort); }
   };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const periodAddMonths = (d, m) => { const r = new Date(d); const day0 = r.getDate(); r.setDate(1); r.setMonth(r.getMonth() + m); const last = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate(); r.setDate(Math.min(day0, last)); return r; };
+  const periodDateInput = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  // 개월수 처분 종료일: 초일 산입이면 시작일 전날을 기산점으로 개월을 더한 날(예: 1/15 시작 2개월 -> 3/14, 1/31 시작 1개월 -> 2월 말일),
+  // 초일 불산입이면 시작일에 개월을 더한 해당일(해당일이 없으면 말일, 민법 제160조).
+  function periodEndFromMonths(sd, months, includeFirst) {
+    if (includeFirst) { const base = new Date(sd); base.setDate(base.getDate() - 1); return periodAddMonths(base, months); }
+    return periodAddMonths(sd, months);
+  }
+  function applyPeriodMonths() {
+    const sel = document.getElementById('periodMonths');
+    const months = sel ? parseInt(sel.value, 10) : NaN;
+    if (!months) return false;
+    const s = document.getElementById('startDate').value;
+    const out = document.getElementById('periodResult');
+    if (!s) { out.textContent = '시작일을 먼저 선택하세요. 개월수에 맞춰 종료일이 자동 계산됩니다.'; return true; }
+    const sd = new Date(s + 'T00:00:00');
+    const includeFirst = document.querySelector('input[name="firstDay"]:checked').value === 'include';
+    document.getElementById('endDate').value = periodDateInput(periodEndFromMonths(sd, months, includeFirst));
+    calcPeriod();
+    return true;
+  }
+  function onPeriodMonthsChange() { if (!applyPeriodMonths()) calcPeriod(); }
+  function onPeriodStartChange() { if (!applyPeriodMonths() && document.getElementById('endDate').value) calcPeriod(); }
+  function onPeriodFirstDayChange() { if (!applyPeriodMonths() && document.getElementById('startDate').value && document.getElementById('endDate').value) calcPeriod(); }
+  function onPeriodEndChange() {
+    const sel = document.getElementById('periodMonths');
+    if (sel) sel.value = '';
+    if (document.getElementById('startDate').value && document.getElementById('endDate').value) calcPeriod();
+  }
   function calcPeriod() {
     const s = document.getElementById('startDate').value;
     const e = document.getElementById('endDate').value;
@@ -52,12 +81,15 @@
     }
     const effStart = new Date(sd); if (!includeFirst) effStart.setDate(effStart.getDate() + 1);
     const endEx = new Date(ed); endEx.setDate(endEx.getDate() + 1);
-    const addMonths = (d, m) => { const r = new Date(d); const day0 = r.getDate(); r.setDate(1); r.setMonth(r.getMonth() + m); const last = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate(); r.setDate(Math.min(day0, last)); return r; };
+    const addMonths = periodAddMonths;
     let months = 0;
     while (addMonths(effStart, months + 1) <= endEx) months++;
     const remDays = Math.round((endEx - addMonths(effStart, months)) / 86400000);
     const mdText = months > 0 ? months + '개월 ' + remDays + '일' : remDays + '일';
-    out.innerHTML = (includeFirst ? '초일 산입' : '초일 불산입') + ' 기준 기간: <b>' + period + '일</b> (' + mdText + ')<br>주말 제외: 약 <b>' + weekdays + '일</b> (공휴일 미반영)';
+    const selMonths = parseInt((document.getElementById('periodMonths') || {}).value, 10);
+    const head = selMonths ? '행정처분 <b>' + selMonths + '개월</b>: ' + fmt(sd) + ' ~ ' + fmt(ed) + '<br>' : '';
+    const mdLabel = selMonths ? selMonths + '개월' : mdText;
+    out.innerHTML = head + (includeFirst ? '초일 산입' : '초일 불산입') + ' 기준 기간: <b>' + period + '일</b> (' + mdLabel + ')<br>주말 제외: 약 <b>' + weekdays + '일</b> (공휴일 미반영)';
   }
   function addDays() {
     const b = document.getElementById('baseDate').value;

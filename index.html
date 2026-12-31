@@ -346,12 +346,28 @@ details.cap-step[open]>summary{margin-bottom:12px}
   <article class="card card-tool">
       <div class="card-header"><div class="card-title-group"><span class="card-badge">도구 1</span><h2>기간 계산</h2></div></div>
       <div class="card-body"><div class="tool-form">
-        <div class="form-field"><label class="form-label" for="startDate">시작일</label><input id="startDate" class="form-input" type="date" max="9999-12-31"></div>
-        <div class="form-field"><label class="form-label" for="endDate">종료일</label><input id="endDate" class="form-input" type="date" max="9999-12-31"></div>
+        <div class="form-field"><label class="form-label" for="startDate">시작일</label><input id="startDate" class="form-input" type="date" max="9999-12-31" onchange="onPeriodStartChange()"></div>
+        <div class="form-field"><label class="form-label" for="periodMonths">행정처분 개월수 (선택 시 종료일 자동 계산)</label><select id="periodMonths" class="form-select" onchange="onPeriodMonthsChange()">
+            <option value="">선택 안 함 (종료일 직접 입력)</option>
+            <option value="1">1개월</option>
+            <option value="2">2개월</option>
+            <option value="3">3개월</option>
+            <option value="4">4개월</option>
+            <option value="5">5개월</option>
+            <option value="6">6개월</option>
+            <option value="7">7개월</option>
+            <option value="8">8개월</option>
+            <option value="9">9개월</option>
+            <option value="10">10개월</option>
+            <option value="11">11개월</option>
+            <option value="12">12개월</option>
+          </select></div>
+        <div class="form-field"><label class="form-label" for="endDate">종료일</label><input id="endDate" class="form-input" type="date" max="9999-12-31" onchange="onPeriodEndChange()"></div>
         <div class="radio-group">
-          <label class="radio-item"><input type="radio" name="firstDay" value="exclude" checked>초일 불산입</label>
-          <label class="radio-item"><input type="radio" name="firstDay" value="include">초일 산입</label>
+          <label class="radio-item"><input type="radio" name="firstDay" value="include" checked onchange="onPeriodFirstDayChange()">초일 산입</label>
+          <label class="radio-item"><input type="radio" name="firstDay" value="exclude" onchange="onPeriodFirstDayChange()">초일 불산입</label>
         </div>
+        <p class="note-small" style="margin:0">개월수를 선택하면 시작일을 기준으로 종료일이 자동 입력됩니다. 예: 초일 산입, 1월 15일 시작 2개월 → 3월 14일 종료. 시작일이 말일이면 해당 월 말일까지로 계산합니다.</p>
         <button type="button" class="btn btn-primary btn-block" onclick="calcPeriod()">계산하기</button>
       </div><div class="result-box result" id="periodResult">날짜를 선택하세요.</div></div>
     </article>
@@ -443,6 +459,6 @@ details.cap-step[open]>summary{margin-bottom:12px}
 </div></main>
 <footer class="site-footer"><div class="container footer-inner"><span>경기도청 건설업조사팀 · 내부 업무용 도구 페이지. 공식 서비스가 아닙니다.</span><span id="visit-count">방문자 수 확인 중…</span></div></footer>
 
-<script src="app.js?v=20261231-9"></script>
+<script src="app.js?v=20261231-10"></script>
 <script>fetch("https://abacus.jasoncameron.dev/hit/porscher7791-cons-gg/visits").then(r=>r.json()).then(d=>{document.getElementById("visit-count").textContent="방문자 수: "+Number(d.value).toLocaleString()+"명"}).catch(()=>{document.getElementById("visit-count").textContent=""})</script></body>
 </html>
