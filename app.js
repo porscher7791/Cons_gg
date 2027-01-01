@@ -200,9 +200,11 @@
       for (let i = 0; i < 2; i++) {
         if (i > 0) out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>원본 서버 응답이 느려 다시 시도 중입니다 (' + (i + 1) + '/2)...</span></div>';
         try {
-          data = await fetchJson('https://cons-gg.porscher7791.workers.dev/?' + q, 50000);
-          if (data.rows && data.rows.length) break;
-        } catch (e) { data = null; }
+          const d = await fetchJson('https://cons-gg.porscher7791.workers.dev/?' + q, 50000);
+          if (d.rows && d.rows.length) { data = d; break; }
+          if (!d.failed) { data = d; break; } // 정상 0건 확정 — 재시도 실패로 덮지 않음
+          if (!data) data = d;
+        } catch (e) { if (!data) data = null; }
       }
       if (!data) throw new Error('no response');
       if (!data.rows || data.rows.length === 0) {
@@ -239,6 +241,7 @@
     out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
       const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/gris?addr=' + encodeURIComponent(addr), 30000);
+      if (data.error) { out.innerHTML = '<div class="state-box error">' + esc(data.error) + '</div>'; return; }
       if (!data.items || data.items.length === 0) {
         out.innerHTML = '<div class="state-box empty">검색된 결과가 없습니다. 주소를 확인하세요.</div>';
         return;
@@ -280,6 +283,7 @@
       const g = await fetchJson('https://cons-gg.porscher7791.workers.dev/gris?addr=' + encodeURIComponent(addr), 30000);
       if (seq !== bldSeq) return;
       if (!g || !Array.isArray(g.items)) { out.innerHTML = '<div class="state-box error">데이터 형식 오류입니다. <button type="button" class="btn btn-outline btn-sm" onclick="searchBld()">다시 조회하기</button></div>'; return; }
+      if (g.error) { out.innerHTML = '<div class="state-box error">' + esc(g.error) + '</div>'; return; }
       if (!g.items.length) { out.innerHTML = '<div class="state-box empty">주소 검색 결과가 없습니다. 주소를 확인하세요.</div>'; return; }
       const seen = new Set();
       bldCandidates = g.items.filter(it => { const k = String(it.pnu || ''); if (seen.has(k)) return false; seen.add(k); return true; });
@@ -312,6 +316,7 @@
       if (!data || !Array.isArray(data.items)) { out.innerHTML = '<div class="state-box error">건축물대장 API 데이터 형식 오류입니다. <button type="button" class="btn btn-outline btn-sm" onclick="selectBldCandidate(' + i + ')">다시 조회하기</button></div>'; return; }
       const when = new Date().toLocaleString('ko-KR');
       let html = '<p style="margin:4px 0;"><b>선택 주소:</b> ' + esc(it.jibun || '미제공') + (it.road ? ' · ' + esc(it.road) : '') + '<br><span class="note-small">조회일시: ' + esc(when) + ' · 자료 출처: 국토교통부 건축HUB 건축물대장정보(공공데이터포털), 주소 후보: 경기부동산포털(GRIS)</span></p>';
+      if (data.error) { out.innerHTML = html + '<div class="state-box error">' + esc(data.error) + '</div>'; return; }
       if (!data.items.length) {
         html += '<div class="state-box empty">건축물대장 정보가 없습니다.</div>';
         out.innerHTML = html; return;
@@ -369,18 +374,26 @@
     out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
       const [data, db] = await Promise.all([
-        fetchJson('https://cons-gg.porscher7791.workers.dev/corp?name=' + encodeURIComponent(name), 30000).catch(() => ({ items: [] })),
-        fetchJson('https://cons-gg.porscher7791.workers.dev/corpdb?name=' + encodeURIComponent(name), 30000).catch(() => ({ items: [] }))
+        fetchJson('https://cons-gg.porscher7791.workers.dev/corp?name=' + encodeURIComponent(name), 30000).catch(() => ({ items: [], error: '금융위원회 조회 응답없음' })),
+        fetchJson('https://cons-gg.porscher7791.workers.dev/corpdb?name=' + encodeURIComponent(name), 30000).catch(() => ({ items: [], error: '수집 DB 조회 응답없음' }))
       ]);
+      data.items = data.items || [];
       const seenBz = new Set((data.items || []).map(it => String(it.bzno || '').replace(/[^0-9]/g, '')));
       for (const r of (db.items || [])) {
         if (seenBz.has(r.bizno)) continue;
         data.items = data.items || [];
-        data.items.push({ corpNm: r.name, enpRprFnm: r.ceo, bzno: r.bizno, crno: '', enpBsadr: r.addr, _src: r.src + (r.detail ? ' · ' + r.detail : '') + ' (2026-12-29 기준)' });
+        data.items.push({ corpNm: r.name, enpRprFnm: r.ceo, bzno: r.bizno, crno: '', enpBsadr: r.addr, _src: r.src + (r.detail ? ' · ' + r.detail : '') + ' (2026-12-29 기준, 적재 진행 중' + (db.dbCount ? ' · 현재 ' + Number(db.dbCount).toLocaleString('ko-KR') + '건 적재' : '') + ')' });
       }
-      if (data.error && !(data.items || []).length) { out.innerHTML = '<div class="state-box error">' + esc(data.error) + '</div>'; return; }
-      if (!data.items || !data.items.length) { out.innerHTML = '<div class="state-box empty">검색된 후보가 없습니다. 법인명 표기를 확인하세요.</div>'; return; }
-      let html = '<div class="table-meta"><span>출처: ' + esc(data.source || '금융위원회 기업기본정보') + ' · 조회일시 ' + esc(new Date(data.checkedAt || Date.now()).toLocaleString('ko-KR')) + '</span></div>';
+      const srcFail = [data.error, db.error].filter(Boolean);
+      if (!data.items.length) {
+        out.innerHTML = srcFail.length
+          ? '<div class="state-box error">조회 실패로 후보를 확인할 수 없습니다: ' + esc(srcFail.join(' / ')) + '. 업체가 없는 것이 아니니 다시 조회하세요.</div>'
+          : '<div class="state-box empty">검색된 후보가 없습니다. 법인명 표기를 확인하세요.' + (db.dbCount ? ' (수집 DB는 적재 진행 중, 현재 ' + Number(db.dbCount).toLocaleString('ko-KR') + '건)' : '') + '</div>';
+        return;
+      }
+      const srcLabel = data.items.some(it => !it._src) && data.items.some(it => it._src) ? '금융위원회 기업기본정보 + 수집 DB' : (data.items.some(it => it._src) ? '수집 DB (키스콘·나라장터)' : (data.source || '금융위원회 기업기본정보'));
+      let html = (srcFail.length ? '<div class="state-box error">일부 조회 실패: ' + esc(srcFail.join(' / ')) + ' — 아래 결과는 성공한 출처만 표시합니다.</div>' : '') +
+        '<div class="table-meta"><span>출처: ' + esc(srcLabel) + ' · 조회일시 ' + esc(new Date(data.checkedAt || Date.now()).toLocaleString('ko-KR')) + '</span></div>';
       html += '<p style="margin:6px 0;">동명 법인이 있을 수 있으니 대표자·주소를 확인하고 선택하세요.</p>';
       html += '<div id="corpList" style="max-height:520px;overflow-y:auto;padding-right:4px;">';
       data.items.forEach((it, idx) => {
@@ -408,6 +421,7 @@
     out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>조회 중입니다...</span></div>';
     try {
       const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/nts?bno=' + bno, 30000);
+      if (data.error) { out.innerHTML = '<div class="state-box error">' + esc(data.error) + '</div>'; return; }
       if (!data.item) { out.innerHTML = '<div class="state-box empty">조회 결과가 없습니다.</div>'; return; }
       const it = data.item;
       out.innerHTML = '<div class="table-wrap"><table class="data-table"><thead><tr><th>사업자등록번호</th><th>상태</th><th>과세유형</th><th>폐업일자</th></tr></thead><tbody><tr><td>' + esc(it.b_no) + '</td><td><b>' + esc(it.b_stt) + '</b></td><td>' + esc(it.tax_type) + '</td><td>' + esc(it.end_dt) + '</td></tr></tbody></table></div>';
@@ -741,7 +755,7 @@
       const src = data.dataSource || BIZ_SOURCE_URLS[type];
       const sourceLink = src ? '<div class="table-meta"><span>출처: <a href="' + src + '" target="_blank" rel="noopener">' + src + '</a></span></div>' : '';
       const fbNote = data.fallback ? '<div class="state-box empty">실시간 조회에 실패해 공공데이터 보완 자료로 표시합니다' + (data.snapDate ? ' (' + esc(data.snapDate) + ' 기준)' : '') + '. 최신 등록 여부는 원본에서 다시 확인하세요.</div>' : '';
-      if (!data.rows || !data.rows.length) { out.innerHTML = fbNote + '<div class="state-box empty">정상 조회 완료 — 검색된 결과가 없습니다.' + (data.snapDate ? ' (' + esc(data.snapDate) + ' 기준 자료)' : '') + '</div>' + sourceLink; pager.style.display = 'none'; return; }
+      if (!data.rows || !data.rows.length) { out.innerHTML = fbNote + '<div class="state-box empty">' + (data.fallback ? '보완자료에 없습니다 — 등록 여부 미확인입니다. 원본에서 다시 확인하세요.' : '정상 조회 완료 — 검색된 결과가 없습니다.') + (data.snapDate ? ' (' + esc(data.snapDate) + ' 기준 자료)' : '') + '</div>' + sourceLink; pager.style.display = 'none'; return; }
       let html = fbNote + sourceLink + (data.total ? '<div class="table-meta"><span>검색 결과 <strong>' + esc(data.total) + '개사</strong>' + (data.snapDate ? ' · ' + esc(data.snapDate) + ' 기준 자료' : '') + '</span></div>' : '') +
         '<div class="table-wrap"><table class="data-table"><thead><tr>' + BIZ_HEADS[type].map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
       for (const row of data.rows) html += '<tr>' + row.map((c, ci) => {
@@ -840,7 +854,7 @@
           if (st.runId !== runId) return;
           if (st.cancelled) { st.results[type].status = '조회 취소'; continue; }
           st.results[type].data = data; st.results[type].rows = (data.rows || []).map(r => normalizeBizRow(type, r));
-          st.results[type].status = st.results[type].rows.length ? '검색 결과 있음' : '검색 결과 없음';
+          st.results[type].status = st.results[type].rows.length ? '검색 결과 있음' : (data.fallback ? '보완자료에 없음(미확인)' : '검색 결과 없음');
           st.results[type].hasNext = !!data.hasNext; st.results[type].snapDate = data.snapDate || '';
           st.results[type].dataSource = data.dataSource || ''; st.results[type].fallback = !!data.fallback;
           st.results[type].pagesFetched = data.pagesFetched || 1;
@@ -1026,12 +1040,7 @@
     '건설사고·부실시공 등 영업정지 의무처분에 해당하는가 (별표 6 제2호나목 비고 1)',
     '감경 제외 대상인가 (법 제38조의2 위반 등, 별표 6 제1호마목)'
   ];
-  let fineVersionManual = false, fineCopyText = '';
-  function fineAutoVersion() {
-    if (fineVersionManual) return;
-    document.getElementById('fineVersion').value = fineVersionForEnd(document.getElementById('fineEnd').value);
-    buildFineTypes();
-  }
+  let fineVersionManual = false, fineCopyText = ''; const fineRestrictChecked = new Set();
   function buildFineTypes() {
     const sel = document.getElementById('fineType'); const prev = sel.value;
     sel.innerHTML = fineData.map((d, i) => '<option value="' + i + '">' + (i + 1) + '. ' + esc(d.act) + '</option>').join('');
@@ -1048,7 +1057,7 @@
       '<button type="button" data-v="no" class="on-no" onclick="setFineR(' + i + ',\'no\')">미해당</button></div></div>').join('');
     buildFineTypes();
   })();
-  function setFineR(i, v) { document.getElementById('fineR' + i).value = v; document.querySelectorAll('#fineT' + i + ' button').forEach(b => b.className = b.dataset.v === v ? 'on-' + v : ''); calcFine(); if (v === 'yes' && (i === 0 || i === 1 || i === 3)) alert('과징금 부과 불가, 영업정지 처분 대상입니다'); }
+  function setFineR(i, v) { fineRestrictChecked.add(i); document.getElementById('fineR' + i).value = v; document.querySelectorAll('#fineT' + i + ' button').forEach(b => b.className = b.dataset.v === v ? 'on-' + v : ''); calcFine(); if (v === 'yes' && (i === 0 || i === 1 || i === 3)) alert('과징금 부과 불가, 영업정지 처분 대상입니다'); }
   function calcFine() {
     const ver = document.getElementById('fineVersion').value;
     const d = fineData[Number(document.getElementById('fineType').value)] || fineData[0];
@@ -1064,7 +1073,8 @@
     const out = document.getElementById('fineResult');
     const won = n => n.toLocaleString('ko-KR') + '원';
     const r = FINE_RESTRICT.map((_, i) => document.getElementById('fineR' + i).value);
-    const restrictLabel = r.some(v => v === 'yes') ? '해당' : '미해당';
+    const restrictUnchecked = FINE_RESTRICT.length - fineRestrictChecked.size;
+    const restrictLabel = (r.some(v => v === 'yes') ? '해당' : '미해당') + (restrictUnchecked ? ' (사전판정 ' + restrictUnchecked + '개 항목 미확인 — 확인 전 참고값)' : '');
     const blocked = r[0] === 'yes' || r[1] === 'yes' || r[3] === 'yes';
     if (blocked) { out.innerHTML = '<div class="state-box error">과징금 부과 불가, 영업정지 처분 대상입니다<br><span class="note-small">근거: 시행령 별표 6 제1호라목, 제2호나목 비고 1</span></div>'; fineCopyText = '과징금 부과 불가, 영업정지 처분 대상입니다'; return; }
     if (!amt) { out.textContent = '도급·하도급·재하도급 금액을 입력하세요.'; fineCopyText = ''; return; }
@@ -1314,14 +1324,14 @@
     else if(inp.mode==='add'&&!inp.add.length) sub+=' · 추가 등록 업종 없음';
     else if(inp.mode!=='hold') sub+=' · 적용 가능한 특례 없음';
     html+='<div class="cap-result-sub">'+sub+'</div>';
-    if(amt){
-      if(amt>=r.need) html+='<div class="cap-result-sub">입력 '+won(amt)+' → <b style="color:#0a7a33">충족</b> (초과 '+won(amt-r.need)+')</div>';
-      else html+='<div class="cap-result-sub">입력 '+won(amt)+' → <b style="color:#c00">미달</b> (부족 '+won(r.need-amt)+')</div>';
-    }
     const all=[...inp.held,...inp.add];
     const dupWarn=(all.includes(2)&&(all.includes(0)||all.includes(1)));
     const facilityWarn=all.includes(19);
     const warnCount=r.flags.length+(r.para2Used?1:0)+(dupWarn?1:0)+(facilityWarn?1:0);
+    if(amt){
+      if(amt>=r.need) html+='<div class="cap-result-sub">입력 '+won(amt)+' → <b style="color:'+(warnCount?'#b26a00':'#0a7a33')+'">'+(warnCount?'충족(확인 필요 '+warnCount+'건)':'충족')+'</b> (초과 '+won(amt-r.need)+')</div>';
+      else html+='<div class="cap-result-sub">입력 '+won(amt)+' → <b style="color:#c00">미달</b> (부족 '+won(r.need-amt)+')</div>';
+    }
     let detail='';
     if(inp.held.length) detail+='보유: '+inp.held.map(i=>CAP[i][0]+' '+won(val(i))).join(' + ')+'<br>';
     if(inp.add.length) detail+=(inp.mode==='first'?'신청: ':'추가: ')+inp.add.map(i=>CAP[i][0]+' '+won(val(i))).join(' + ')+'<br>';
