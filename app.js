@@ -1444,10 +1444,19 @@
         '<span><strong>' + esc(i.name) + '</strong> ' + esc(i.revision || '개정') +
         (i.kind === '시행예정' ? ' 시행예정' : '') +
         ' (공포 ' + esc(i.promulgated) + ' · 시행 ' + esc(i.effective) + ') ' +
-        '<a href="' + safeUrl(i.url) + '" target="_blank" rel="noopener">원문 보기</a></span>'
+        '<a href="' + safeUrl(i.url) + '" target="_blank" rel="noopener">원문 보기</a>' +
+        (i.reason ? ' <button type="button" class="lawrev-reason-btn">개정이유</button></span>' +
+          '<div class="lawrev-reason" hidden>' + esc(i.reason).replace(/\n/g, '<br>') + '</div>'
+          : '</span>')
       ).join('<span aria-hidden="true">·</span>') +
       '<button type="button" class="lawrev-close" aria-label="알림 닫기">✕</button>';
       bar.classList.add('show');
+      inner.querySelectorAll('.lawrev-reason-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const panel = btn.closest('span').nextElementSibling;
+          if (panel) { panel.hidden = !panel.hidden; btn.textContent = panel.hidden ? '개정이유' : '개정이유 접기'; }
+        });
+      });
       inner.querySelector('.lawrev-close').addEventListener('click', () => {
         bar.classList.remove('show');
         try { localStorage.setItem(key, '1'); } catch (e) {}
