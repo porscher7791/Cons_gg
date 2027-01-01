@@ -166,6 +166,7 @@ details.cap-step[open]>summary{margin-bottom:12px}
 .cap-detail>summary{cursor:pointer;font-weight:600;font-size:.9rem;color:var(--gg-blue-dark)}
 .cap-detail-body{margin-top:8px;font-size:.92rem;line-height:1.65}
 @media(max-width:768px){.cap-list{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.cap-result-amt{font-size:1.25rem}}
+.lawrev-bar{display:none;background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5;font-size:.88rem}.lawrev-bar.show{display:block}.lawrev-inner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 18px}.lawrev-bar a{color:#664d03;font-weight:700;text-decoration:underline;text-underline-offset:3px}.lawrev-close{margin-left:auto;background:none;border:none;color:#664d03;font-size:1rem;cursor:pointer;line-height:1;padding:2px 4px}
 </style>
 </head>
 <body>
@@ -181,6 +182,7 @@ details.cap-step[open]>summary{margin-bottom:12px}
   </div>
   <div class="header-contact"><span class="dot"></span><span>문의: <strong>유성훈</strong>(031-8030-4137)</span></div>
 </div></header>
+<div class="lawrev-bar" id="lawrevBar" role="alert"><div class="container lawrev-inner" id="lawrevInner"></div></div>
 <main class="main-content"><div class="container">
 <section class="section-block">
   <div class="section-header"><h2 class="section-title"><span class="accent-bar"></span>핵심 조회 업무</h2><span class="section-note">실태조사 대상 업체 및 소재지 정보 통합 조회</span></div>
@@ -297,6 +299,13 @@ details.cap-step[open]>summary{margin-bottom:12px}
         <div class="form-field"><label class="form-label" for="ntsBno">사업자등록번호</label><input id="ntsBno" class="form-input" type="text" placeholder="예: 101-81-16293" onkeydown="if(event.key==='Enter')searchNts()"></div>
         <button type="button" class="btn btn-primary btn-block" onclick="searchNts()">조회하기</button>
       </div><div class="result" id="ntsResult">사업자등록번호를 입력하면 계속사업자·휴업·폐업 여부가 표시됩니다.</div></div>
+    </article>
+    <article class="card card-search">
+      <div class="card-header"><div class="card-title-group"><span class="card-badge orange">조회 6</span><h2>나라장터 부정당업자 제재 조회 (조달청)</h2></div><span class="card-source">출처: 공공데이터포털 나라장터 사용자정보 서비스</span></div>
+      <div class="card-body"><div class="tool-form">
+        <div class="form-field"><label class="form-label" for="g2bBno">사업자등록번호</label><input id="g2bBno" class="form-input" type="text" placeholder="예: 101-81-16293" onkeydown="if(event.key==='Enter')searchG2b()"></div>
+        <button type="button" class="btn btn-primary btn-block" onclick="searchG2b()">조회하기</button>
+      </div><div class="result" id="g2bResult">사업자등록번호를 입력하면 현재 유효한 입찰참가자격 제한(부정당업자 제재)이 표시됩니다. 건설산업기본법상 영업정지와는 별개입니다.</div></div>
     </article>
     <article class="card card-search">
     <div class="card-header"><div class="card-title-group"><span class="card-badge orange">조회 5</span><h2>자본금 기준 판정</h2></div><span class="card-source">건설산업기본법 시행령 제16조 · [별표 2]</span></div>
@@ -459,6 +468,6 @@ details.cap-step[open]>summary{margin-bottom:12px}
 </div></main>
 <footer class="site-footer"><div class="container footer-inner"><span>경기도청 건설업조사팀 · 내부 업무용 도구 페이지. 공식 서비스가 아닙니다.</span><span id="visit-count">방문자 수 확인 중…</span></div></footer>
 
-<script src="app.js?v=20270101-1"></script>
+<script src="app.js?v=20270101-3"></script>
 <script>fetch("https://abacus.jasoncameron.dev/hit/porscher7791-cons-gg/visits").then(r=>r.json()).then(d=>{document.getElementById("visit-count").textContent="방문자 수: "+Number(d.value).toLocaleString()+"명"}).catch(()=>{document.getElementById("visit-count").textContent=""})</script></body>
 </html>

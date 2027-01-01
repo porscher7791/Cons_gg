@@ -327,13 +327,28 @@
         html += '<tr><td>' + esc(b.bldNm || '-') + '</td><td>' + esc(b.dongNm || '-') + '</td><td>' + esc(b.mainPurpsCdNm) + '</td><td>' + esc(b.etcPurps || '-') + '</td><td>' + esc(b.strctCdNm) + '</td><td>' + esc(b.platArea) + '</td><td>' + esc(b.archArea) + '</td><td>' + esc(b.totArea) + '</td><td>' + esc(b.bcRat) + '</td><td>' + esc(b.vlRat) + '</td><td>' + esc(b.grndFlrCnt) + '/' + esc(b.ugrndFlrCnt) + '</td><td>' + esc(b.hhldCnt) + '/' + esc(b.fmlyCnt) + '/' + esc(b.hoCnt) + '</td><td>' + esc(b.totPkngCnt) + '</td><td>' + esc(b.useAprDay) + '</td><td>' + viol + '</td></tr>';
       }
       html += '</tbody></table></div>';
-      html += '<div class="result-box" style="margin-top:10px"><b>사무실 등록기준 검토 참고</b><br>건축물대장상 용도·층별 용도·위반건축물 표시 여부를 확인하고, 실제 사무실 소재지와 해당 층을 별도로 확인하세요.<br><span class="note-small">건축물대장상 용도는 건설업 사무실 등록기준 검토를 위한 참고자료입니다. 건축법령상 사용 가능 여부, 실제 사용현황 및 사무실 독립성 등은 별도로 확인하여야 합니다.</span></div>';
+      html += '<div class="result-box" style="margin-top:10px"><b>사무실 적정성 점검 (현장확인 대상 표시)</b><br>';
+      for (const b of data.items) { const c = officeUseCheck(b.mainPurpsCdNm, b.etcPurps, b.violBldYn); html += (c.level==='warn'?'⚠️ ':c.level==='ok'?'○ ':'? ') + esc((b.bldNm||'')+' '+(b.dongNm||'')) + ' ' + esc(c.msg) + '<br>'; }
+      html += '<span class="note-small">자동 부적합 판정이 아닙니다. 건축법령상 사용 가능 여부, 실제 사용현황 및 사무실 독립성 등은 현장에서 별도로 확인하여야 합니다. 층별 용도도 함께 확인하세요.</span></div>';
       html += '<p style="margin:8px 0;"><button type="button" class="btn btn-outline btn-sm" onclick="searchBldFloors(this, \'' + pnu + '\')">층별 용도 보기</button></p><div id="bldFloors"></div>';
       out.innerHTML = html;
     } catch (e) {
       if (seq !== bldSeq) return;
       out.innerHTML = '<div class="state-box error">' + (e && e.name === 'AbortError' ? '건축물대장 API 응답시간 초과입니다.' : '건축물대장 API 오류 또는 네트워크 오류입니다.') + ' <button type="button" class="btn btn-outline btn-sm" onclick="selectBldCandidate(' + i + ')">다시 조회하기</button></div>';
     }
+  }
+
+  // 사무실 적정성 점검: 자동 부적합 판정 금지, 현장확인 대상 표시만
+  function officeUseCheck(mainPurps, etcPurps, violYn) {
+    const t = ((mainPurps||'') + ' ' + (etcPurps||'')).trim();
+    const bad = ['단독주택','공동주택','아파트','연립주택','다세대주택','다가구주택','공장','창고','축사','동물','식물관련','위험물','자동차관련','분뇨','쓰레기','교정','군사','발전시설','묘지','장례','야영장','관광휴게'];
+    const good = ['업무시설','사무소','사무실','근린생활시설','판매시설','교육연구시설','의료시설','숙박시설'];
+    if (violYn === 'Y' || violYn === '위반') return {level:'warn', msg:'위반건축물 표시 — 현장확인 대상'};
+    const b = bad.find(k => t.includes(k));
+    if (b) return {level:'warn', msg:'용도(' + t + ')가 사무실로 부적합해 보임 — 현장확인 대상 (자동 부적합 판정 아님)'};
+    const g = good.find(k => t.includes(k));
+    if (g) return {level:'ok', msg:'용도상 사무실 사용이 가능해 보임 — 실제 사용현황·독립성은 별도 확인'};
+    return {level:'unknown', msg:'용도만으로 판단 어려움 — 현장확인 대상'};
   }
   async function searchBldFloors(btn, pnu) {
     const out = document.getElementById('bldFloors'); const seq = bldSeq;
@@ -359,14 +374,37 @@
     const sel = document.getElementById('bldDongFilter');
     const key = sel ? sel.value : '';
     const rows = bldFloorsData.filter(f => !key || ((f.bldNm || '') + '|' + (f.dongNm || '')) === key);
-    let html = '<div class="table-wrap"><table class="data-table"><thead><tr><th>건물명</th><th>동명</th><th>층</th><th>주용도</th><th>기타 용도</th><th>면적(㎡)</th></tr></thead><tbody>';
-    for (const f of rows) html += '<tr><td>' + esc(f.bldNm || '-') + '</td><td>' + esc(f.dongNm || '-') + '</td><td>' + esc(f.flrGbCdNm) + ' ' + esc(f.flrNoNm) + '</td><td>' + esc(f.mainPurpsCdNm) + '</td><td>' + esc(f.etcPurps || '-') + '</td><td>' + esc(f.area) + '</td></tr>';
+    let html = '<div class="table-wrap"><table class="data-table"><thead><tr><th>건물명</th><th>동명</th><th>층</th><th>주용도</th><th>기타 용도</th><th>면적(㎡)</th><th>사무실 점검</th></tr></thead><tbody>';
+    for (const f of rows) { const c = officeUseCheck(f.mainPurpsCdNm, f.etcPurps, null); html += '<tr' + (c.level==='warn'?' style="background:#fff3cd"':'') + '><td>' + esc(f.bldNm || '-') + '</td><td>' + esc(f.dongNm || '-') + '</td><td>' + esc(f.flrGbCdNm) + ' ' + esc(f.flrNoNm) + '</td><td>' + esc(f.mainPurpsCdNm) + '</td><td>' + esc(f.etcPurps || '-') + '</td><td>' + esc(f.area) + '</td><td>' + (c.level==='warn'?'⚠️ 현장확인 대상':c.level==='ok'?'○ 가능해 보임':'? 확인 필요') + '</td></tr>'; }
     html += '</tbody></table></div>';
     document.getElementById('bldFloorsTable').innerHTML = html;
   }
 
 
 
+
+  async function searchG2b() {
+    const bno = document.getElementById('g2bBno').value.replace(/[^0-9]/g,'');
+    const out = document.getElementById('g2bResult');
+    if (bno.length !== 10) { out.innerHTML = '<div class="state-box error">사업자등록번호 10자리를 입력하세요.</div>'; return; }
+    out.innerHTML = '<div class="state-box loading"><span class="spinner"></span><span>나라장터 부정당업자 제재 조회 중입니다...</span></div>';
+    try {
+      const data = await fetchJson('https://cons-gg.porscher7791.workers.dev/g2b?bno=' + bno, 30000);
+      if (!data || data.error) { out.innerHTML = '<div class="state-box error">' + esc((data&&data.error)||'조회 실패 — 제재 없음으로 확정할 수 없습니다.') + '</div>'; return; }
+      let html = '<p class="note-small">출처: <a href="https://www.data.go.kr/data/15129466/openapi.do" target="_blank" rel="noopener">https://www.data.go.kr/data/15129466/openapi.do</a> (조달청 나라장터 사용자정보 서비스) · 조회일시 ' + esc(new Date().toLocaleString('ko-KR')) + '</p>';
+      html += '<div class="result-box" style="margin:8px 0">※ 이 제재는 국가·지방계약법상 <b>입찰참가자격 제한</b>으로, 건설산업기본법상 영업정지와는 별개입니다. 조회시점 현재 유효한 제재만 표시되며, 만료·해제 이력은 포함되지 않습니다.</div>';
+      if (!data.items.length) html += '<div class="state-box empty">현재 유효한 부정당업자 제재 기록이 없습니다. (과거 이력 없음 확정 아님)</div>';
+      else {
+        html += '<div class="state-box error">⚠️ 현재 유효한 부정당업자 제재 ' + data.items.length + '건</div>';
+        for (const it of data.items) {
+          html += '<div class="table-wrap"><table class="data-table"><tbody>';
+          for (const [k,v] of Object.entries(it)) if (v !== '' && v != null) html += '<tr><th style="text-align:left">' + esc(k) + '</th><td>' + esc(v) + '</td></tr>';
+          html += '</tbody></table></div>';
+        }
+      }
+      out.innerHTML = html;
+    } catch(e) { out.innerHTML = '<div class="state-box error">응답없음 — 제재 없음으로 확정할 수 없습니다.</div>'; }
+  }
   async function searchCorp() {
     const name = document.getElementById('corpName').value.trim();
     const out = document.getElementById('corpResult');
@@ -1391,3 +1429,28 @@
     t.dispatchEvent(new Event('change',{bubbles:true}));
   });
 })();
+
+  // 법령 개정 알림 띠: Worker /lawrev(법제처 Open API) 조회, 개정 건이 있을 때만 표시
+  (async () => {
+    try {
+      const bar = document.getElementById('lawrevBar');
+      const inner = document.getElementById('lawrevInner');
+      if (!bar || !inner) return;
+      const d = await fetchJson('https://cons-gg.porscher7791.workers.dev/lawrev', 15000);
+      if (!d || !d.ok || !Array.isArray(d.items) || !d.items.length) return;
+      const key = 'lawrev-dismissed:' + d.items.map(i => i.name + i.effective).join('|');
+      try { if (localStorage.getItem(key)) return; } catch (e) {}
+      inner.innerHTML = '<span>⚠️</span>' + d.items.map(i =>
+        '<span><strong>' + esc(i.name) + '</strong> ' + esc(i.revision || '개정') +
+        (i.kind === '시행예정' ? ' 시행예정' : '') +
+        ' (공포 ' + esc(i.promulgated) + ' · 시행 ' + esc(i.effective) + ') ' +
+        '<a href="' + safeUrl(i.url) + '" target="_blank" rel="noopener">원문 보기</a></span>'
+      ).join('<span aria-hidden="true">·</span>') +
+      '<button type="button" class="lawrev-close" aria-label="알림 닫기">✕</button>';
+      bar.classList.add('show');
+      inner.querySelector('.lawrev-close').addEventListener('click', () => {
+        bar.classList.remove('show');
+        try { localStorage.setItem(key, '1'); } catch (e) {}
+      });
+    } catch (e) { /* 알림 조회 실패 시 띠를 띄우지 않는다 */ }
+  })();
